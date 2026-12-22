@@ -56,6 +56,19 @@ PanelWindow {
             return parent.width - width - (Theme.hollowFrame ? Theme.frameWidth : 0);
         }
 
+        // Board 13 smooth slide-down entrance from the Hollow top bar
+        transform: Translate {
+            id: slideTransform
+            y: root.open ? 0 : -14
+            Behavior on y {
+                NumberAnimation { duration: Theme.animMedium; easing.type: Easing.OutCubic }
+            }
+        }
+        opacity: root.open ? 1.0 : 0.0
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+        }
+
         // Concave fillets joining drawer seamlessly to the top bar
         CornerFillet {
             visible: root.marginTop === 0

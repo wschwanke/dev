@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Read-only health check for this Arch Linux setup.
+# Reports detected hardware, missing packages, toolchains, Stow/theme state, and services.
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
+
+# shellcheck source=../lib/common.sh
+source "${ARCH_ROOT}/lib/common.sh"
+
+log_section "Hardware Detection"
+has_pci_vendor 0x8086 0x03 && log_info "GPU: Intel detected" || true
+has_pci_vendor 0x10de 0x03 && log_info "GPU: NVIDIA detected" || true
+has_pci_vendor 0x1002 0x03 && log_info "GPU: AMD detected" || true
+if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/id/sys_vendor; then
+  log_info "Platform: System76 detected"
+fi
+if has_usb_vendor 1038; then
+  log_info "Peripheral: SteelSeries USB (1038) detected -> rivalcfg"
+fi
+if has_battery; then
+  log_info "Form factor: Laptop (battery present)"
+else
+  log_info "Form factor: Desktop (no battery)"
+fi
+
+log_section "Package Lists"
+for list in base.txt desktop.txt dev.txt aur.txt; do
+  total=0
+  missing=()
+  while IFS= read -r pkg; do
+    total=$((total + 1))
+    if ! pkg_installed "$pkg"; then
+      missing+=("$pkg")
+    fi
+  done < <(read_pkg_list "${ARCH_ROOT}/packages/${list}")
+
+  if (( ${#missing[@]} == 0 )); then
+    log_info "${list}: ${total}/${total} installed"
+  else
+    log_warn "${list}: $((total - ${#missing[@]}))/${total} installed (missing: ${missing[*]})"
+  fi
+done
+
+log_section "Toolchains & CLIs"
+for bin in paru hyprland quickshell ghostty nvim yazi zsh starship mise rustup podman odin ols odinfmt az gh glab; do
+  if command -v "$bin" &>/dev/null; then
+    log_info "  [ok] ${bin} ($(command -v "$bin"))"
+  else
+    log_warn "  [missing] ${bin}"
+  fi
+done
+
+log_section "Theme & Stow Configs"
+if [[ -f "${HOME}/.config/theme/current.json" ]]; then
+  log_info "Active theme JSON: ${HOME}/.config/theme/current.json"
+else
+  log_warn "Active theme JSON not initialized yet (run: theme-apply everforest)"
+fi
+
+for target in \
+  "${HOME}/.config/hypr/hyprland.conf" \
+  "${HOME}/.config/quickshell/shell.qml" \
+  "${HOME}/.config/ghostty/config" \
+  "${HOME}/.config/nvim/init.lua" \
+  "${HOME}/.zshrc"; do
+  if [[ -L "$target" ]]; then
+    log_info "  [stowed] ${target} -> $(readlink "$target")"
+  elif [[ -e "$target" ]]; then
+    log_warn "  [unmanaged file] ${target}"
+  else
+    log_warn "  [missing] ${target}"
+  fi
+done
+
+log_section "System Services"
+for svc in NetworkManager.service systemd-resolved.service bluetooth.service ufw.service power-profiles-daemon.service systemd-oomd.service paccache.timer; do
+  state="$(systemctl is-enabled "$svc" 2>/dev/null || true)"
+  state="${state:-not-found}"
+  if [[ "$state" == "enabled" ]]; then
+    log_info "  [enabled] ${svc}"
+  else
+    log_warn "  [${state}] ${svc}"
+  fi
+done
+
+if [[ -f /etc/systemd/zram-generator.conf ]]; then
+  log_info "  [configured] /etc/systemd/zram-generator.conf"
+else
+  log_warn "  [missing] /etc/systemd/zram-generator.conf"
+fi
+
+if [[ -f /etc/systemd/system/getty@tty1.service.d/autologin.conf ]]; then
+  log_info "  [configured] TTY1 autologin drop-in"
+else
+  log_warn "  [missing] TTY1 autologin drop-in"
+fi

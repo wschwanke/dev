@@ -2,6 +2,8 @@
 set -euo pipefail
 
 # Clone and build Odin and OLS (+ odinfmt) from GitHub.
+# Automatically matches the highest LLVM major version supported by Odin's
+# build_odin.sh against Arch's default or versioned llvmXX packages.
 # Re-runnable via ./install.sh --only=odin or `update-odin`.
 
 # shellcheck source=../lib/common.sh
@@ -12,32 +14,9 @@ source "${ARCH_ROOT}/config.env"
 BIN_DIR="${HOME}/.local/bin"
 mkdir -p "$BIN_DIR" "$(dirname "$ODIN_DIR")" "$(dirname "$OLS_DIR")"
 
-# Ensure build dependencies exist
-pacman_install git clang llvm llvm-libs make
+pacman_install git clang make
 
-# Pick a compatible llvm-config. Odin's build script checks LLVM versions
-# supported by the current compiler tree; if Arch's default llvm-config is too
-# new, fall back to any installed versioned llvm-config (e.g. llvm-config-21/20/19).
-find_llvm_config() {
-  local candidate
-  for candidate in llvm-config llvm-config-22 llvm-config-21 llvm-config-20 llvm-config-19 llvm-config-18; do
-    if command -v "$candidate" &>/dev/null; then
-      command -v "$candidate"
-      return 0
-    fi
-  done
-  return 1
-}
-
-LLVM_CONFIG_BIN="$(find_llvm_config || true)"
-if [[ -z "$LLVM_CONFIG_BIN" ]]; then
-  log_error "No llvm-config binary found in PATH."
-  exit 1
-fi
-export LLVM_CONFIG="$LLVM_CONFIG_BIN"
-log_info "Using LLVM_CONFIG=${LLVM_CONFIG} ($("$LLVM_CONFIG" --version))"
-
-# --- Clone / Update Odin -----------------------------------------------------
+# --- Clone / Update Odin first so we can inspect supported LLVM versions -----
 if [[ -d "${ODIN_DIR}/.git" ]]; then
   log_info "Updating Odin repository in ${ODIN_DIR}..."
   git -C "$ODIN_DIR" fetch --tags --prune
@@ -54,13 +33,78 @@ else
   fi
 fi
 
-log_info "Building Odin (release-native)..."
+# Resolve the highest LLVM major version supported by Odin's build script.
+resolve_odin_llvm_config() {
+  local supported_majors=()
+  if [[ -f "${ODIN_DIR}/build_odin.sh" ]]; then
+    mapfile -t supported_majors < <(
+      grep -oE 'LLVM_VERSION.*(1[4-9]|2[0-9])|case.*(1[4-9]|2[0-9])|"1[4-9]"|"2[0-9]"|\b(1[89]|2[0-5])\b' "${ODIN_DIR}/build_odin.sh" \
+        | grep -oE '\b(1[89]|2[0-5])\b' \
+        | sort -rn -u
+    )
+  fi
+  if (( ${#supported_majors[@]} == 0 )); then
+    supported_majors=(22 21 20 19 18)
+  fi
+
+  # 1. Check if default /usr/bin/llvm-config already matches a supported major
+  if command -v llvm-config &>/dev/null; then
+    local sys_major
+    sys_major="$(llvm-config --version | cut -d. -f1)"
+    local m
+    for m in "${supported_majors[@]}"; do
+      if [[ "$sys_major" == "$m" ]]; then
+        command -v llvm-config
+        return 0
+      fi
+    done
+  fi
+
+  # 2. Check already-installed versioned Arch LLVM toolchains (/usr/lib/llvmXX/bin/llvm-config)
+  local m
+  for m in "${supported_majors[@]}"; do
+    if [[ -x "/usr/lib/llvm${m}/bin/llvm-config" ]]; then
+      echo "/usr/lib/llvm${m}/bin/llvm-config"
+      return 0
+    fi
+    if command -v "llvm-config-${m}" &>/dev/null; then
+      command -v "llvm-config-${m}"
+      return 0
+    fi
+  done
+
+  # 3. Install the highest supported versioned llvmXX available in Arch repos
+  for m in "${supported_majors[@]}"; do
+    if pacman -Si "llvm${m}" &>/dev/null; then
+      log_info "Installing compatible Arch LLVM toolchain: llvm${m} llvm${m}-libs" >&2
+      pacman_install "llvm${m}" "llvm${m}-libs" >&2
+      if [[ -x "/usr/lib/llvm${m}/bin/llvm-config" ]]; then
+        echo "/usr/lib/llvm${m}/bin/llvm-config"
+        return 0
+      fi
+      if command -v "llvm-config-${m}" &>/dev/null; then
+        command -v "llvm-config-${m}"
+        return 0
+      fi
+    fi
+  done
+
+  # 4. Fallback to system llvm
+  pacman_install llvm llvm-libs >&2
+  command -v llvm-config
+}
+
+LLVM_CONFIG_BIN="$(resolve_odin_llvm_config)"
+if [[ -z "$LLVM_CONFIG_BIN" || ! -x "$LLVM_CONFIG_BIN" ]]; then
+  log_error "Could not locate a working llvm-config binary."
+  exit 1
+fi
+
+export LLVM_CONFIG="$LLVM_CONFIG_BIN"
+log_info "Building Odin with LLVM_CONFIG=${LLVM_CONFIG} ($("$LLVM_CONFIG" --version))..."
 (
   cd "$ODIN_DIR"
-  if ! make release-native; then
-    log_warn "Build with ${LLVM_CONFIG} failed; check if Odin requires an older versioned Arch LLVM package (e.g. llvm21/llvm22)."
-    exit 1
-  fi
+  make release-native
 )
 
 # Symlink odin into ~/.local/bin (Odin resolves base/core/vendor via realpath)

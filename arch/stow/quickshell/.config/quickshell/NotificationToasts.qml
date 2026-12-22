@@ -35,13 +35,25 @@ PanelWindow {
         Repeater {
             model: ShellState.activeToasts
             delegate: Rectangle {
+                id: toastCard
                 required property var modelData
                 Layout.fillWidth: true
-                implicitHeight: innerCol.implicitHeight + 22
+                implicitHeight: innerCol.implicitHeight + 24
                 radius: Theme.radiusMd
                 color: Theme.bg
                 border.width: 1
                 border.color: Theme.border
+                clip: true
+
+                // Board 13 slide-in from right
+                transform: Translate {
+                    id: toastSlide
+                    x: 28
+                    Component.onCompleted: x = 0
+                    Behavior on x {
+                        NumberAnimation { duration: Theme.animMedium; easing.type: Easing.OutCubic }
+                    }
+                }
 
                 ColumnLayout {
                     id: innerCol
@@ -90,6 +102,23 @@ PanelWindow {
                         maximumLineCount: 3
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+                    }
+                }
+
+                // Board 11 countdown bar along bottom edge showing remaining toast time
+                Rectangle {
+                    id: timerBar
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    height: 2
+                    width: toastCard.width
+                    color: Theme.accent
+
+                    NumberAnimation on width {
+                        from: toastCard.width
+                        to: 0
+                        duration: ShellState.toastTimeoutMs
+                        running: true
                     }
                 }
 

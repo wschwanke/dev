@@ -29,6 +29,7 @@ Usage: ./install.sh [options]
 
 Options:
   --list                List available modules
+  --check               Run read-only system health check (arch-doctor)
   --only=a,b,c          Run only the specified modules (match by full name or suffix, e.g. hardware,stow)
   --skip=a,b,c          Skip the specified modules
   -h, --help            Show this help message
@@ -43,6 +44,9 @@ for arg in "$@"; do
     --list)
       printf '%s\n' "${MODULES[@]}"
       exit 0
+      ;;
+    --check)
+      exec bash "${ARCH_ROOT}/bin/arch-doctor"
       ;;
     --only=*)
       ONLY_LIST="${arg#--only=}"

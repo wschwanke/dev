@@ -134,6 +134,11 @@ PanelWindow {
         border.width: 1
         border.color: Theme.border
 
+        scale: ShellState.launcherOpen ? 1.0 : 0.96
+        opacity: ShellState.launcherOpen ? 1.0 : 0.0
+        Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+
         MouseArea {
             anchors.fill: parent
             onClicked: (e) => { e.accepted = true; }

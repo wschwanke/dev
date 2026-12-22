@@ -32,6 +32,17 @@ PanelWindow {
         border.width: 1
         border.color: Theme.border
 
+        transform: Translate {
+            y: ShellState.osdVisible ? 0 : 18
+            Behavior on y {
+                NumberAnimation { duration: Theme.animMedium; easing.type: Easing.OutCubic }
+            }
+        }
+        opacity: ShellState.osdVisible ? 1.0 : 0.0
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.animFast }
+        }
+
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 14

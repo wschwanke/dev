@@ -17,7 +17,7 @@ mkdir -p "$BIN_DIR"
 
 # --- Link repo helper scripts into ~/.local/bin ------------------------------
 log_info "Linking helper scripts into ${BIN_DIR}..."
-for helper in theme-apply update-odin webapp-install; do
+for helper in theme-apply update-odin webapp-install arch-doctor; do
   if [[ -f "${ARCH_ROOT}/bin/${helper}" ]]; then
     chmod +x "${ARCH_ROOT}/bin/${helper}"
     ln -sfn "${ARCH_ROOT}/bin/${helper}" "${BIN_DIR}/${helper}"
