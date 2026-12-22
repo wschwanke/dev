@@ -3,14 +3,10 @@ base-devel
 git
 git-lfs
 curl
-wget
 stow
 unzip
 7zip
-man-db
 less
-which
-plocate
 pacman-contrib
 kernel-modules-hook
 inotify-tools
@@ -29,9 +25,7 @@ wireguard-tools
 pipewire
 pipewire-alsa
 pipewire-pulse
-pipewire-jack
 wireplumber
-pamixer
 alsa-utils
 
 # System & Power
