@@ -45,15 +45,15 @@ HollowDrawer {
             title: "Hollow Shell",
             items: [
                 { keys: "Super + Space",    label: "App launcher" },
+                { keys: "Super + Tab",      label: "Workspace overview" },
                 { keys: "Super + Shift+V",  label: "Clipboard history" },
+                { keys: "Super + Shift+S",  label: "Capture toolbar" },
                 { keys: "Super + W",        label: "Wallpaper picker" },
                 { keys: "Super + ,",        label: "Settings" },
                 { keys: "Super + Shift+N",  label: "Notifications" },
                 { keys: "Super + Shift+/",  label: "Shortcut sheet" },
                 { keys: "Super + Esc",      label: "Session menu" },
-                { keys: "Super + L",        label: "Lock screen" },
-                { keys: "Print",            label: "Screenshot region" },
-                { keys: "Super + Shift+C",  label: "Color picker" }
+                { keys: "Super + L",        label: "Lock screen" }
             ]
         }
     ]

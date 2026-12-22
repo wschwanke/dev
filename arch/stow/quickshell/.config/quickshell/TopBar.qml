@@ -177,7 +177,7 @@ PanelWindow {
                     property date now: new Date()
 
                     Timer {
-                        interval: 5000
+                        interval: ShellState.clockShowSeconds ? 1000 : 5000
                         running: true
                         repeat: true
                         onTriggered: clockRow.now = new Date()
@@ -190,11 +190,38 @@ PanelWindow {
                         color: Theme.fgMuted
                     }
                     Text {
-                        text: Qt.formatTime(clockRow.now, "HH:mm")
+                        text: {
+                            if (ShellState.clock24h) {
+                                return Qt.formatTime(clockRow.now, ShellState.clockShowSeconds ? "HH:mm:ss" : "HH:mm");
+                            }
+                            return Qt.formatTime(clockRow.now, ShellState.clockShowSeconds ? "h:mm:ss ap" : "h:mm ap");
+                        }
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
                         color: Theme.fg
+                    }
+                }
+            }
+
+            // Subtle weather indicator (hidden automatically when offline)
+            BarButton {
+                visible: ShellState.weatherText.length > 0
+                onClicked: ShellState.openSettings("datetime")
+
+                Row {
+                    spacing: 4
+                    Text {
+                        text: "󰖕"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: Theme.yellow
+                    }
+                    Text {
+                        text: ShellState.weatherText
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        color: Theme.fgMuted
                     }
                 }
             }

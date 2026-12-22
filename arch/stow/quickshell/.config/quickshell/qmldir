@@ -5,3 +5,4 @@ HollowFrame 1.0 HollowFrame.qml
 Launcher 1.0 Launcher.qml
 NotificationToasts 1.0 NotificationToasts.qml
 OsdPopup 1.0 OsdPopup.qml
+PolkitOverlay 1.0 PolkitOverlay.qml

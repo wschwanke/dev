@@ -30,12 +30,15 @@ HollowDrawer {
     ]
 
     readonly property var tabs: [
-        { id: "appearance", icon: "󰏘", label: "Appearance" },
-        { id: "network",    icon: "󰤨", label: "Network" },
-        { id: "sound",      icon: "󰕾", label: "Sound" },
-        { id: "bluetooth",  icon: "󰂯", label: "Bluetooth" },
-        { id: "power",      icon: "󰁹", label: "Power" },
-        { id: "display",    icon: "󰍹", label: "Display" }
+        { id: "appearance",    icon: "󰏘", label: "Appearance" },
+        { id: "network",       icon: "󰤨", label: "Network" },
+        { id: "sound",         icon: "󰕾", label: "Sound" },
+        { id: "bluetooth",     icon: "󰂯", label: "Bluetooth" },
+        { id: "power",         icon: "󰁹", label: "Power" },
+        { id: "display",       icon: "󰍹", label: "Display" },
+        { id: "notifications", icon: "󰂚", label: "Notifications" },
+        { id: "keyboard",      icon: "󰌌", label: "Keyboard" },
+        { id: "datetime",      icon: "󰥔", label: "Date & time" }
     ]
 
     RowLayout {
@@ -449,6 +452,15 @@ HollowDrawer {
                         onLabelClicked: ShellState.toggleMute()
                     }
 
+                    HollowSlider {
+                        visible: ShellState.audioSource !== null
+                        label: ShellState.micMuted ? "Mic muted" : "Input"
+                        value: ShellState.micVolume
+                        muted: ShellState.micMuted
+                        onMoved: (v) => ShellState.setMicVolume(v)
+                        onLabelClicked: ShellState.toggleMicMute()
+                    }
+
                     Text {
                         text: "Output devices"
                         font.family: Theme.fontSans
@@ -761,6 +773,219 @@ HollowDrawer {
                                     font.pixelSize: 12
                                     color: Theme.fgMuted
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // === NOTIFICATIONS TAB =======================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "notifications"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Notifications"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    QuickTile {
+                        icon: ShellState.doNotDisturb ? "󰂛" : "󰂚"
+                        title: "Do not disturb"
+                        subtitle: ShellState.doNotDisturb ? "Silencing toast pop-ups" : "Showing toast pop-ups"
+                        active: ShellState.doNotDisturb
+                        onClicked: ShellState.doNotDisturb = !ShellState.doNotDisturb
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+                        Text {
+                            text: "Pop-up duration"
+                            font.family: Theme.fontSans
+                            font.pixelSize: 12
+                            color: Theme.fgMuted
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.space2
+                            Repeater {
+                                model: [
+                                    { label: "3 seconds", ms: 3000 },
+                                    { label: "5 seconds", ms: 5000 },
+                                    { label: "8 seconds", ms: 8000 }
+                                ]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool selected: ShellState.toastTimeoutMs === modelData.ms
+                                    Layout.fillWidth: true
+                                    implicitHeight: 32
+                                    radius: Theme.radiusMd
+                                    color: selected ? Theme.accent : (toMouse.containsMouse ? Theme.surface : Theme.bgAlt)
+                                    border.width: selected ? 0 : 1
+                                    border.color: Theme.border
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 12
+                                        font.weight: selected ? Font.DemiBold : Font.Normal
+                                        color: selected ? Theme.accentFg : Theme.fg
+                                    }
+                                    MouseArea {
+                                        id: toMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ShellState.toastTimeoutMs = modelData.ms
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 48
+                        radius: Theme.radiusMd
+                        color: Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            Text {
+                                text: "History (" + ShellState.unreadCount + " items)"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 13
+                                color: Theme.fg
+                                Layout.fillWidth: true
+                            }
+                            BarButton {
+                                visible: ShellState.unreadCount > 0
+                                onClicked: ShellState.clearNotifications()
+                                Text { text: "Clear history"; font.family: Theme.fontSans; font.pixelSize: 12; color: Theme.red }
+                            }
+                        }
+                    }
+                }
+
+                // === KEYBOARD TAB ============================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "keyboard"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Keyboard"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 74
+                        radius: Theme.radiusMd
+                        color: Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 4
+                            Text { text: "Hyprland input profile (~/.config/hypr/input.conf)"; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.fg }
+                            Text { text: "Layout: us (compose:ins)   ·   Repeat: 49/s after 220 ms   ·   NumLock on"; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.fgMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 44
+                        radius: Theme.radiusMd
+                        color: scBtnMouse.containsMouse ? Theme.surface : Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            Text { text: "Open keyboard shortcut sheet (Super + Shift + /)"; font.family: Theme.fontSans; font.pixelSize: 13; color: Theme.fg; Layout.fillWidth: true }
+                            Text { text: "󰅂"; font.family: Theme.fontMono; font.pixelSize: 14; color: Theme.fgMuted }
+                        }
+                        MouseArea {
+                            id: scBtnMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ShellState.toggleDrawer("shortcuts")
+                        }
+                    }
+                }
+
+                // === DATE & TIME TAB =========================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "datetime"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Date & time"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 2
+                        columnSpacing: Theme.space2
+                        rowSpacing: Theme.space2
+
+                        QuickTile {
+                            icon: "󰥔"
+                            title: "24-hour clock"
+                            subtitle: ShellState.clock24h ? "14:32" : "2:32 PM"
+                            active: ShellState.clock24h
+                            onClicked: ShellState.clock24h = !ShellState.clock24h
+                        }
+
+                        QuickTile {
+                            icon: "󱎫"
+                            title: "Show seconds"
+                            subtitle: ShellState.clockShowSeconds ? "On" : "Off"
+                            active: ShellState.clockShowSeconds
+                            onClicked: ShellState.clockShowSeconds = !ShellState.clockShowSeconds
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 48
+                        radius: Theme.radiusMd
+                        color: Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            Text {
+                                text: ShellState.weatherText ? ("Weather: " + ShellState.weatherText) : "Weather: unavailable (offline)"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 13
+                                color: Theme.fg
+                                Layout.fillWidth: true
+                            }
+                            BarButton {
+                                onClicked: ShellState.refreshWeather()
+                                Text { text: "󰑐 Refresh"; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.accent }
                             }
                         }
                     }

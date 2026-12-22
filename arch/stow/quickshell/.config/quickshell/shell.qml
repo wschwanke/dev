@@ -28,11 +28,14 @@ ShellRoot {
     ClipboardDrawer {}
     ShortcutSheet {}
     WallpaperDrawer {}
+    OverviewDrawer {}
+    CaptureDrawer {}
     SessionDrawer {}
     SettingsDrawer {}
     NotificationToasts {}
     Launcher {}
     OsdPopup {}
+    PolkitOverlay {}
 
     // IPC handlers for Hyprland keybindings (`qs ipc call ...`)
     IpcHandler {
@@ -50,6 +53,8 @@ ShellRoot {
         function toggleClipboard(): void { ShellState.toggleDrawer("clipboard"); }
         function toggleShortcuts(): void { ShellState.toggleDrawer("shortcuts"); }
         function toggleWallpaper(): void { ShellState.toggleDrawer("wallpaper"); }
+        function toggleOverview(): void { ShellState.toggleDrawer("overview"); }
+        function toggleCapture(): void { ShellState.toggleDrawer("capture"); }
         function toggleSession(): void { ShellState.toggleDrawer("session"); }
         function openSettings(tab: string): void { ShellState.openSettings(tab || "appearance"); }
         function closeAll(): void { ShellState.closeAll(); }

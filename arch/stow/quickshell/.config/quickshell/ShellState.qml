@@ -20,6 +20,10 @@ Singleton {
     property bool trayExpanded: false
     property bool doNotDisturb: false
     property bool nightLightActive: false
+    property bool clock24h: true
+    property bool clockShowSeconds: false
+    property int toastTimeoutMs: 5000
+    property string weatherText: ""
 
     // Focus timer state (shown in TopBar while active)
     property bool timerRunning: false
@@ -52,10 +56,14 @@ Singleton {
     property var activeToasts: []
     readonly property int unreadCount: notificationHistory.length
 
-    // PipeWire default sink binding
+    // PipeWire default sink & source (microphone) bindings
     readonly property var audioSink: Pipewire.defaultAudioSink
     readonly property real volume: (audioSink && audioSink.audio) ? audioSink.audio.volume : 0.0
     readonly property bool muted: (audioSink && audioSink.audio) ? audioSink.audio.muted : false
+
+    readonly property var audioSource: Pipewire.defaultAudioSource
+    readonly property real micVolume: (audioSource && audioSource.audio) ? audioSource.audio.volume : 0.0
+    readonly property bool micMuted: (audioSource && audioSource.audio) ? audioSource.audio.muted : false
 
     // UPower battery binding
     readonly property var battery: UPower.displayDevice
@@ -68,7 +76,12 @@ Singleton {
     readonly property bool btEnabled: btAdapter ? btAdapter.enabled : false
 
     PwObjectTracker {
-        objects: root.audioSink ? [root.audioSink] : []
+        objects: {
+            const list = [];
+            if (root.audioSink) list.push(root.audioSink);
+            if (root.audioSource) list.push(root.audioSource);
+            return list;
+        }
     }
 
     function toggleDrawer(name) {
@@ -119,6 +132,24 @@ Singleton {
         if (!audioSink || !audioSink.audio) return;
         audioSink.audio.muted = !audioSink.audio.muted;
         showOsd(audioSink.audio.muted ? "󰖁" : "󰕾", audioSink.audio.muted ? "Muted" : "Volume", audioSink.audio.muted ? 0 : audioSink.audio.volume);
+    }
+
+    function setMicVolume(val) {
+        if (!audioSource || !audioSource.audio) return;
+        const clamped = Math.max(0.0, Math.min(1.0, val));
+        audioSource.audio.volume = clamped;
+        if (clamped > 0 && audioSource.audio.muted) {
+            audioSource.audio.muted = false;
+        }
+    }
+
+    function toggleMicMute() {
+        if (!audioSource || !audioSource.audio) return;
+        audioSource.audio.muted = !audioSource.audio.muted;
+    }
+
+    function refreshWeather() {
+        weatherProc.running = true;
     }
 
     function setBrightness(val) {
@@ -205,7 +236,17 @@ Singleton {
         nightLightCheckProc.running = true;
     }
 
-    Component.onCompleted: refreshSystemState()
+    Component.onCompleted: {
+        refreshSystemState();
+        refreshWeather();
+    }
+
+    Timer {
+        interval: 1800000
+        running: true
+        repeat: true
+        onTriggered: root.refreshWeather()
+    }
 
     Timer {
         id: osdHideTimer
@@ -261,7 +302,7 @@ Singleton {
 
     Timer {
         id: toastExpireTimer
-        interval: 5000
+        interval: root.toastTimeoutMs
         onTriggered: {
             if (root.activeToasts.length > 0) {
                 root.activeToasts = root.activeToasts.slice(0, -1);
@@ -356,5 +397,18 @@ Singleton {
         id: nightLightCheckProc
         command: ["pgrep", "-x", "hyprsunset"]
         onExited: (code) => { root.nightLightActive = (code === 0); }
+    }
+
+    Process {
+        id: weatherProc
+        command: ["sh", "-c", "curl -fsS --max-time 4 'https://wttr.in/?format=%t' 2>/dev/null | tr -d '+' || true"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const w = text.trim();
+                if (w.length > 0 && w.length <= 10 && w.indexOf("Unknown") === -1) {
+                    root.weatherText = w;
+                }
+            }
+        }
     }
 }
