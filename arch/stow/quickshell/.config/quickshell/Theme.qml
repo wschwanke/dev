@@ -6,12 +6,12 @@ import Quickshell.Io
 
 // Shared Everforest Hollow design system & live JSON palette loader.
 // Watches ~/.config/theme/current.json for instant updates across the shell,
-// and exposes helpers that call `theme-apply` to propagate changes system-wide.
+// and exposes helpers that call `xtm-theme-apply` to propagate changes system-wide.
 Singleton {
     id: root
 
     readonly property string themePath: Quickshell.env("HOME") + "/.config/theme/current.json"
-    readonly property string themeApplyBin: Quickshell.env("HOME") + "/.local/bin/theme-apply"
+    readonly property string themeApplyBin: Quickshell.env("HOME") + "/.local/bin/xtm-theme-apply"
 
     // Metadata & layout flags
     property string name: "everforest"
@@ -114,7 +114,7 @@ Singleton {
     }
 
     function updateCurrentJson(mutator) {
-        // Clone current rawData, mutate it, write via python atomically, and run theme-apply --reload
+        // Clone current rawData, mutate it, write via python atomically, and run xtm-theme-apply --reload
         const next = JSON.parse(JSON.stringify(root.rawData || {}));
         if (!next.colors) next.colors = {};
         mutator(next);

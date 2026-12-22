@@ -12,4 +12,4 @@ discord-canary
 herdr-core-bin
 herdr-app-bin
 antigravity-cli
-grok-bot-desktop-bin
+grok-bot-bin

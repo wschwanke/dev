@@ -29,7 +29,7 @@ Usage: ./install.sh [options]
 
 Options:
   --list                List available modules
-  --check               Run read-only system health check (arch-doctor)
+  --check               Run read-only system health check (xtm-doctor)
   --only=a,b,c          Run only the specified modules (match by full name or suffix, e.g. hardware,stow)
   --skip=a,b,c          Skip the specified modules
   -h, --help            Show this help message
@@ -46,7 +46,7 @@ for arg in "$@"; do
       exit 0
       ;;
     --check)
-      exec bash "${ARCH_ROOT}/bin/arch-doctor"
+      exec bash "${ARCH_ROOT}/bin/xtm-doctor"
       ;;
     --only=*)
       ONLY_LIST="${arg#--only=}"

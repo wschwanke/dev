@@ -20,7 +20,7 @@ cd ~/Personal/dev/arch
 Useful flags:
 
 ```bash
-./install.sh --check              # Read-only hardware, package, Stow & service check
+./install.sh --check              # Read-only hardware, package, Stow & service check (xtm-doctor)
 ./install.sh --list               # List ordered setup modules
 ./install.sh --only=hardware,stow # Run specific modules
 ./install.sh --skip=odin          # Skip long source builds
@@ -33,16 +33,16 @@ Review [config.env](config.env) to tweak defaults (`DEFAULT_THEME`, `ENABLE_AUTO
 The active palette lives at `~/.config/theme/current.json`.
 
 ```bash
-theme-apply --list
-theme-apply everforest
-theme-apply everforest-light
-theme-apply gruvbox-material
-theme-apply catppuccin-mocha
-theme-apply /path/to/custom.json
-theme-apply --reload              # Re-render after editing current.json
+xtm-theme-apply --list
+xtm-theme-apply everforest
+xtm-theme-apply everforest-light
+xtm-theme-apply gruvbox-material
+xtm-theme-apply catppuccin-mocha
+xtm-theme-apply /path/to/custom.json
+xtm-theme-apply --reload          # Re-render after editing current.json
 ```
 
-`theme-apply` updates and live-reloads:
+`xtm-theme-apply` updates and live-reloads:
 - **Quickshell** (live-watches `~/.config/theme/current.json` via `FileView`, plus live preset & accent picker in `Settings -> Appearance`)
 - **Hyprland** (`~/.config/theme/generated/hyprland.conf` + `hyprctl reload`)
 - **Wallpaper** (renders & rasterizes themed Forest Ridges SVG to `~/.config/theme/generated/wallpaper.png` and updates `hyprpaper`)
@@ -76,13 +76,16 @@ quickshell -p ~/Personal/dev/arch/stow/quickshell/.config/quickshell
 `modules/40-odin.sh` clones and builds `odin-lang/Odin` and `DanielGavin/ols` (+ `odinfmt`) into `~/.local/share/{odin,ols}`, automatically picking the highest Arch `llvmXX` package supported by Odin's `build_odin.sh`. Rebuild anytime with:
 
 ```bash
-update-odin
+xtm-update-odin
 ```
 
-## Isolated Web Apps (Teams & WhatsApp)
+## Isolated Web Apps & Helpers (`xtm-*`)
 
-`modules/80-webapps.sh` creates isolated Helium PWA desktop launchers (`Teams - Werx`, `Teams - HillCountry Devs`, `WhatsApp`), each with its own profile directory and window class. Add more anytime with:
+All helper scripts in `bin/xtm-*` are symlinked into `~/.local/bin/`:
 
-```bash
-webapp-install <id> "<Display Name>" "<URL>" "[icon-url]"
-```
+- `xtm-theme-apply` — switch themes or re-render templates from `~/.config/theme/current.json`
+- `xtm-doctor` — read-only hardware, package, Stow, and service check
+- `xtm-update-odin` — pull & rebuild Odin, OLS, and `odinfmt` from GitHub
+- `xtm-webapp-install <id> "<Name>" "<URL>" "[icon-url]"` — add isolated Helium PWAs (Teams Werx, Teams HillCountry Devs, and WhatsApp are created by `modules/80-webapps.sh`)
+- `xtm-add-keys` — load `~/.ssh/{azure,github,digital-ocean}` into `ssh-agent`
+- `xtm-aoh-open [--staging]` — open Art of Hospitality local or staging URLs in Helium

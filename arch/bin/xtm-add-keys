@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Load standard SSH keys into the active ssh-agent.
+KEYS=(
+  "${HOME}/.ssh/azure"
+  "${HOME}/.ssh/github"
+  "${HOME}/.ssh/digital-ocean"
+)
+
+for key in "${KEYS[@]}"; do
+  if [[ -f "$key" ]]; then
+    ssh-add -q "$key"
+  fi
+done

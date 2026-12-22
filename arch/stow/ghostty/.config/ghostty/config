@@ -1,4 +1,4 @@
-# Dynamic theme colors (rendered by `theme-apply`)
+# Dynamic theme colors (rendered by `xtm-theme-apply`)
 config-file = ?~/.config/theme/generated/ghostty.conf
 
 # Font

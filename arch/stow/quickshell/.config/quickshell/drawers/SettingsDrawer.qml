@@ -151,7 +151,7 @@ HollowDrawer {
                         color: Theme.fg
                     }
 
-                    // Theme Preset selector (reads themes/*.json via theme-apply)
+                    // Theme Preset selector (reads themes/*.json via xtm-theme-apply)
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.space2
@@ -202,7 +202,7 @@ HollowDrawer {
                         }
                     }
 
-                    // Live Accent Swatch Picker (updates current.json + runs theme-apply --reload)
+                    // Live Accent Swatch Picker (updates current.json + runs xtm-theme-apply --reload)
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.space2

@@ -16,12 +16,11 @@ BACKUP_DIR="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BIN_DIR"
 
 # --- Link repo helper scripts into ~/.local/bin ------------------------------
-log_info "Linking helper scripts into ${BIN_DIR}..."
-for helper in theme-apply update-odin webapp-install arch-doctor; do
-  if [[ -f "${ARCH_ROOT}/bin/${helper}" ]]; then
-    chmod +x "${ARCH_ROOT}/bin/${helper}"
-    ln -sfn "${ARCH_ROOT}/bin/${helper}" "${BIN_DIR}/${helper}"
-  fi
+log_info "Linking xtm-* helper scripts into ${BIN_DIR}..."
+for helper_path in "${ARCH_ROOT}/bin"/xtm-*; do
+  [[ -f "$helper_path" ]] || continue
+  chmod +x "$helper_path"
+  ln -sfn "$helper_path" "${BIN_DIR}/$(basename "$helper_path")"
 done
 
 # --- Ensure ~/.config/theme presets exist ------------------------------------
@@ -81,4 +80,4 @@ fi
 
 # --- Apply default shared color theme ----------------------------------------
 log_info "Applying default theme: ${DEFAULT_THEME}..."
-"${ARCH_ROOT}/bin/theme-apply" "${DEFAULT_THEME}"
+"${ARCH_ROOT}/bin/xtm-theme-apply" "${DEFAULT_THEME}"

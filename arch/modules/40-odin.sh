@@ -4,7 +4,7 @@ set -euo pipefail
 # Clone and build Odin and OLS (+ odinfmt) from GitHub.
 # Automatically matches the highest LLVM major version supported by Odin's
 # build_odin.sh against Arch's default or versioned llvmXX packages.
-# Re-runnable via ./install.sh --only=odin or `update-odin`.
+# Re-runnable via ./install.sh --only=odin or `xtm-update-odin`.
 
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"

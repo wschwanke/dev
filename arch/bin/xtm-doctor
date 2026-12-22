@@ -57,7 +57,7 @@ log_section "Theme & Stow Configs"
 if [[ -f "${HOME}/.config/theme/current.json" ]]; then
   log_info "Active theme JSON: ${HOME}/.config/theme/current.json"
 else
-  log_warn "Active theme JSON not initialized yet (run: theme-apply everforest)"
+  log_warn "Active theme JSON not initialized yet (run: xtm-theme-apply everforest)"
 fi
 
 for target in \

@@ -6,7 +6,7 @@ set -euo pipefail
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
-INSTALLER="${ARCH_ROOT}/bin/webapp-install"
+INSTALLER="${ARCH_ROOT}/bin/xtm-webapp-install"
 chmod +x "$INSTALLER"
 
 log_info "Creating isolated web app launchers (Teams Werx, Teams HillCountry, WhatsApp)..."
