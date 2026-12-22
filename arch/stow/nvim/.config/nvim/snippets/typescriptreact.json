@@ -1,0 +1,13 @@
+{
+  "React function component with props": {
+    "prefix": "rfc",
+    "body": [
+      "type ${2} = ${4};",
+      "",
+      "export default function ${1}(${5}: ${2}) {",
+      "  return (${6})",
+      "}"
+    ],
+    "description": "React function component with props"
+  }
+}

@@ -1,0 +1,7 @@
+singleton Theme 1.0 Theme.qml
+singleton ShellState 1.0 ShellState.qml
+TopBar 1.0 TopBar.qml
+HollowFrame 1.0 HollowFrame.qml
+Launcher 1.0 Launcher.qml
+NotificationToasts 1.0 NotificationToasts.qml
+OsdPopup 1.0 OsdPopup.qml

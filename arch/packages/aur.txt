@@ -1,0 +1,15 @@
+# AUR packages (installed via paru)
+# Browsers
+helium-browser-bin
+zen-browser-bin
+
+# Passwords & Comms
+1password
+1password-cli
+discord-canary
+
+# Agent & Workspace Apps
+herdr-core-bin
+herdr-app-bin
+antigravity-cli
+grok-bot-desktop-bin

@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""
+Apply a shared JSON color theme across Hyprland, Quickshell, Ghostty,
+Starship, Yazi, GTK CSS, and Neovim.
+
+Usage:
+  theme-apply <preset-name | /path/to/theme.json>
+  theme-apply --reload            # Re-render templates from ~/.config/theme/current.json
+  theme-apply --list              # List available theme presets
+  theme-apply --no-reload <name>  # Render files without signaling running apps
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+PLACEHOLDER_RE = re.compile(r"\{\{([a-zA-Z0-9_.-]+)\}\}")
+
+
+def find_themes_root() -> Path:
+    script_path = Path(__file__).resolve()
+    repo_themes = script_path.parent.parent / "themes"
+    if repo_themes.is_dir():
+        return repo_themes
+    config_source = Path.home() / ".config" / "theme" / "source"
+    if config_source.is_dir():
+        return config_source.resolve()
+    raise FileNotFoundError("Could not locate themes/ directory.")
+
+
+def hex_to_rgb_str(value: str) -> str:
+    h = value.lstrip("#")
+    if len(h) != 6:
+        raise ValueError(f"Expected 6-digit hex color, got: {value!r}")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return f"{r}, {g}, {b}"
+
+
+def build_token_map(data: dict[str, Any]) -> dict[str, str]:
+    tokens: dict[str, str] = {}
+
+    def walk(prefix: str, obj: Any) -> None:
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                key = f"{prefix}.{k}" if prefix else str(k)
+                walk(key, v)
+        elif isinstance(obj, (str, int, float, bool)):
+            s = str(obj)
+            tokens[prefix] = s
+            if isinstance(obj, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", obj):
+                tokens[f"{prefix}.hex"] = obj[1:]
+                tokens[f"{prefix}.rgb"] = hex_to_rgb_str(obj)
+
+    walk("", data)
+    return tokens
+
+
+def render_template(template_text: str, tokens: dict[str, str], template_name: str) -> str:
+    def replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key not in tokens:
+            raise KeyError(f"Unknown token '{{{{{key}}}}}' in template {template_name}")
+        return tokens[key]
+
+    return PLACEHOLDER_RE.sub(replace, template_text)
+
+
+def resolve_theme_file(target: str, themes_root: Path) -> Path:
+    candidate = Path(target).expanduser()
+    if candidate.is_file():
+        return candidate
+    preset = themes_root / f"{target}.json"
+    if preset.is_file():
+        return preset
+    raise FileNotFoundError(f"Theme not found: {target!r} (looked in {themes_root})")
+
+
+def rasterize_wallpaper(svg_path: Path, png_path: Path) -> bool:
+    if shutil.which("resvg"):
+        res = subprocess.run(["resvg", str(svg_path), str(png_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        return res.returncode == 0 and png_path.is_file()
+    if shutil.which("magick"):
+        res = subprocess.run(["magick", str(svg_path), str(png_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        return res.returncode == 0 and png_path.is_file()
+    return False
+
+
+def reload_running_apps(theme: dict[str, Any], default_wallpaper: Path) -> None:
+    # Hyprland live reload
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
+        subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+    # Ghostty reloads config on SIGUSR2
+    if shutil.which("pkill"):
+        subprocess.run(["pkill", "-USR2", "ghostty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+    # Wallpaper via hyprpaper (uses custom theme wallpaper if set, else themed Forest Ridges PNG)
+    wallpaper = theme.get("wallpaper", "")
+    wp_path = Path(wallpaper).expanduser() if wallpaper else default_wallpaper
+    if wp_path.is_file() and shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        wp = str(wp_path)
+        subprocess.run(["hyprctl", "hyprpaper", "preload", wp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        subprocess.run(["hyprctl", "hyprpaper", "wallpaper", f",{wp}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+    # Quickshell watches ~/.config/theme/current.json directly via FileView.
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Apply a shared JSON color theme.")
+    parser.add_argument("theme", nargs="?", help="Preset name (e.g. everforest) or path to a JSON file")
+    parser.add_argument("--reload", action="store_true", help="Re-render from ~/.config/theme/current.json")
+    parser.add_argument("--list", action="store_true", help="List available theme presets")
+    parser.add_argument("--no-reload", action="store_true", help="Do not signal running apps to reload")
+    parser.add_argument("--config-home", help="Override XDG_CONFIG_HOME (useful for testing)")
+    args = parser.parse_args()
+
+    themes_root = find_themes_root()
+    templates_dir = themes_root / "templates"
+
+    if args.list:
+        for f in sorted(themes_root.glob("*.json")):
+            print(f.stem)
+        return 0
+
+    config_home = Path(args.config_home).expanduser() if args.config_home else Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    theme_dir = config_home / "theme"
+    gen_dir = theme_dir / "generated"
+    current_json = theme_dir / "current.json"
+
+    theme_dir.mkdir(parents=True, exist_ok=True)
+    gen_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.reload:
+        if not current_json.is_file():
+            print(f"error: {current_json} does not exist yet", file=sys.stderr)
+            return 1
+        source_path = current_json
+    elif args.theme:
+        source_path = resolve_theme_file(args.theme, themes_root)
+    else:
+        parser.print_help()
+        return 1
+
+    theme_data = json.loads(source_path.read_text(encoding="utf-8"))
+
+    # Write canonical ~/.config/theme/current.json (atomic replace so FileView sees a clean change)
+    if source_path.resolve() != current_json.resolve():
+        tmp_json = current_json.with_suffix(".json.tmp")
+        tmp_json.write_text(json.dumps(theme_data, indent=2) + "\n", encoding="utf-8")
+        tmp_json.replace(current_json)
+
+    tokens = build_token_map(theme_data)
+
+    outputs = {
+        "hyprland.conf.tmpl": [gen_dir / "hyprland.conf"],
+        "ghostty.conf.tmpl": [gen_dir / "ghostty.conf"],
+        "colors.css.tmpl": [
+            gen_dir / "colors.css",
+            config_home / "gtk-3.0" / "colors.css",
+            config_home / "gtk-4.0" / "colors.css",
+        ],
+        "starship.toml.tmpl": [
+            gen_dir / "starship.toml",
+            config_home / "starship.toml",
+        ],
+        "yazi.toml.tmpl": [
+            gen_dir / "yazi.toml",
+            config_home / "yazi" / "theme.toml",
+        ],
+        "nvim-palette.lua.tmpl": [gen_dir / "nvim-palette.lua"],
+        "wallpaper.svg.tmpl": [gen_dir / "wallpaper.svg"],
+    }
+
+    for tmpl_name, dest_paths in outputs.items():
+        tmpl_path = templates_dir / tmpl_name
+        if not tmpl_path.is_file():
+            continue
+        rendered = render_template(tmpl_path.read_text(encoding="utf-8"), tokens, tmpl_name)
+        for dest in dest_paths:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp_dest = dest.with_suffix(dest.suffix + ".tmp")
+            tmp_dest.write_text(rendered, encoding="utf-8")
+            tmp_dest.replace(dest)
+
+    # Ensure GTK 3/4 gtk.css imports colors.css if gtk.css doesn't already import it
+    for gtk_ver in ("gtk-3.0", "gtk-4.0"):
+        gtk_css = config_home / gtk_ver / "gtk.css"
+        gtk_css.parent.mkdir(parents=True, exist_ok=True)
+        import_line = '@import url("colors.css");\n'
+        if not gtk_css.is_file():
+            gtk_css.write_text(import_line, encoding="utf-8")
+        else:
+            existing = gtk_css.read_text(encoding="utf-8")
+            if "colors.css" not in existing:
+                gtk_css.write_text(import_line + existing, encoding="utf-8")
+
+    # Rasterize generated SVG wallpaper to PNG for hyprpaper
+    wallpaper_svg = gen_dir / "wallpaper.svg"
+    wallpaper_png = gen_dir / "wallpaper.png"
+    if wallpaper_svg.is_file():
+        rasterize_wallpaper(wallpaper_svg, wallpaper_png)
+
+    # Write hyprpaper.conf pointing at custom wallpaper or generated themed wallpaper
+    custom_wp = theme_data.get("wallpaper", "")
+    active_wp = Path(custom_wp).expanduser() if custom_wp else wallpaper_png
+    hyprpaper_conf = config_home / "hypr" / "hyprpaper.conf"
+    if active_wp.is_file():
+        hyprpaper_conf.parent.mkdir(parents=True, exist_ok=True)
+        hyprpaper_conf.write_text(
+            f"# Generated by theme-apply\npreload = {active_wp}\nwallpaper = ,{active_wp}\nsplash = false\n",
+            encoding="utf-8",
+        )
+
+    if not args.no_reload:
+        reload_running_apps(theme_data, wallpaper_png)
+
+    print(f"Applied theme: {theme_data.get('displayName', theme_data.get('name', source_path.stem))}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

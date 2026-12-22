@@ -1,0 +1,20 @@
+{
+  "External dependencies": {
+    "prefix": "edc",
+    "body": [
+      "/**",
+      " * External dependencies",
+      " */"
+    ],
+    "description": "External dependencies"
+  },
+  "Internal dependencies": {
+    "prefix": "idc",
+    "body": [
+      "/**",
+      " * Internal dependencies",
+      " */"
+    ],
+    "description": "Internal dependencies"
+  }
+}

@@ -1,0 +1,64 @@
+# Core system, networking, audio, bluetooth, shell utilities (Arch official repos)
+base-devel
+git
+git-lfs
+curl
+wget
+stow
+unzip
+7zip
+man-db
+less
+which
+plocate
+pacman-contrib
+kernel-modules-hook
+inotify-tools
+
+# Networking & Bluetooth
+networkmanager
+bluez
+bluez-utils
+avahi
+nss-mdns
+ufw
+whois
+wireguard-tools
+
+# Audio (PipeWire)
+pipewire
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
+pamixer
+alsa-utils
+
+# System & Power
+zram-generator
+power-profiles-daemon
+udisks2
+udiskie
+gvfs-mtp
+gvfs-smb
+
+# Security & Keyring
+gnome-keyring
+libsecret
+
+# Zsh + Starship + Omarchy-style CLI companions
+zsh
+zsh-syntax-highlighting
+zsh-autosuggestions
+zsh-completions
+starship
+eza
+bat
+fzf
+zoxide
+ripgrep
+fd
+jq
+btop
+tldr
+usage

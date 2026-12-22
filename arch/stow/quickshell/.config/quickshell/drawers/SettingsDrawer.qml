@@ -1,0 +1,771 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Hyprland
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import ".."
+import "../components"
+
+// Hollow Settings panel modeled after boards 14-16:
+// Appearance (live shared JSON theme switcher + accent swatches + Hollow frame toggle),
+// Network, Sound, Bluetooth, Power, and Display.
+HollowDrawer {
+    id: root
+
+    open: ShellState.activeDrawer === "settings"
+    alignment: "center"
+    drawerWidth: 740
+    drawerHeight: 500
+    marginTop: 44
+
+    readonly property var accentSwatches: [
+        { name: "Green",  hex: "#a7c080" },
+        { name: "Aqua",   hex: "#83c092" },
+        { name: "Blue",   hex: "#7fbbb3" },
+        { name: "Yellow", hex: "#dbbc7f" },
+        { name: "Orange", hex: "#e69875" },
+        { name: "Red",    hex: "#e67e80" },
+        { name: "Purple", hex: "#d699b6" }
+    ]
+
+    readonly property var tabs: [
+        { id: "appearance", icon: "󰏘", label: "Appearance" },
+        { id: "network",    icon: "󰤨", label: "Network" },
+        { id: "sound",      icon: "󰕾", label: "Sound" },
+        { id: "bluetooth",  icon: "󰂯", label: "Bluetooth" },
+        { id: "power",      icon: "󰁹", label: "Power" },
+        { id: "display",    icon: "󰍹", label: "Display" }
+    ]
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: Theme.space4
+
+        // --- Left Sidebar Navigation -----------------------------------------
+        ColumnLayout {
+            Layout.preferredWidth: 168
+            Layout.fillHeight: true
+            spacing: Theme.space1
+
+            Text {
+                text: "Settings"
+                font.family: Theme.fontSans
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                color: Theme.fg
+                Layout.bottomMargin: Theme.space3
+            }
+
+            Repeater {
+                model: root.tabs
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool active: ShellState.settingsTab === modelData.id
+
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: Theme.radiusMd
+                    color: active ? Theme.accent : (tabMouse.containsMouse ? Theme.surface : "transparent")
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+
+                        Text {
+                            text: modelData.icon
+                            font.family: Theme.fontMono
+                            font.pixelSize: 14
+                            color: active ? Theme.accentFg : Theme.fgMuted
+                        }
+                        Text {
+                            text: modelData.label
+                            font.family: Theme.fontSans
+                            font.pixelSize: 13
+                            font.weight: active ? Font.DemiBold : Font.Normal
+                            color: active ? Theme.accentFg : Theme.fg
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    MouseArea {
+                        id: tabMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ShellState.settingsTab = modelData.id;
+                            if (modelData.id === "network") ShellState.scanWifi();
+                            if (modelData.id === "appearance") Theme.refreshPresets();
+                        }
+                    }
+                }
+            }
+
+            Item { Layout.fillHeight: true }
+
+            Text {
+                text: Theme.displayName
+                font.family: Theme.fontMono
+                font.pixelSize: 11
+                color: Theme.fgSubtle
+            }
+        }
+
+        // Vertical hairline divider
+        Rectangle {
+            Layout.fillHeight: true
+            Layout.preferredWidth: 1
+            color: Theme.border
+        }
+
+        // --- Right Content Area ----------------------------------------------
+        Flickable {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: width
+            contentHeight: activePane.implicitHeight
+            clip: true
+
+            ColumnLayout {
+                id: activePane
+                width: parent.width
+                spacing: Theme.space4
+
+                // === APPEARANCE TAB ==========================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "appearance"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Appearance"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    // Theme Preset selector (reads themes/*.json via theme-apply)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+
+                        Text {
+                            text: "Theme preset (~/.config/theme/current.json)"
+                            font.family: Theme.fontSans
+                            font.pixelSize: 12
+                            color: Theme.fgMuted
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Theme.space2
+
+                            Repeater {
+                                model: Theme.availablePresets
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    readonly property bool active: Theme.name === modelData
+
+                                    implicitWidth: presetLabel.implicitWidth + 24
+                                    implicitHeight: 34
+                                    radius: Theme.radiusMd
+                                    color: active ? Theme.accent : (prMouse.containsMouse ? Theme.surface : Theme.bgAlt)
+                                    border.width: active ? 0 : 1
+                                    border.color: Theme.borderControl
+
+                                    Text {
+                                        id: presetLabel
+                                        anchors.centerIn: parent
+                                        text: modelData
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 12
+                                        font.weight: active ? Font.DemiBold : Font.Normal
+                                        color: active ? Theme.accentFg : Theme.fg
+                                    }
+
+                                    MouseArea {
+                                        id: prMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Theme.applyPreset(modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Live Accent Swatch Picker (updates current.json + runs theme-apply --reload)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+
+                        Text {
+                            text: "Accent color (updates Quickshell, Hyprland, Ghostty, GTK, Starship, Yazi)"
+                            font.family: Theme.fontSans
+                            font.pixelSize: 12
+                            color: Theme.fgMuted
+                        }
+
+                        Row {
+                            spacing: 10
+
+                            Repeater {
+                                model: root.accentSwatches
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool selected: Qt.colorEqual(Theme.accent, modelData.hex)
+
+                                    width: 30
+                                    height: 30
+                                    radius: 15
+                                    color: modelData.hex
+                                    border.width: selected ? 3 : 1
+                                    border.color: selected ? Theme.fg : Theme.border
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Theme.setAccent(modelData.hex)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Wallpaper picker shortcut
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 46
+                        radius: Theme.radiusMd
+                        color: wpBtnMouse.containsMouse ? Theme.surface : Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            Text {
+                                text: "Wallpaper"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: Theme.fg
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: Theme.wallpaper ? Theme.wallpaper.split("/").pop() : "Theme default"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11
+                                color: Theme.fgMuted
+                            }
+                            Text {
+                                text: "󰅂"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 14
+                                color: Theme.fgMuted
+                            }
+                        }
+
+                        MouseArea {
+                            id: wpBtnMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ShellState.toggleDrawer("wallpaper")
+                        }
+                    }
+
+                    // Hollow Frame Toggle
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 52
+                        radius: Theme.radiusMd
+                        color: Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Text {
+                                    text: "Hollow screen frame"
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    color: Theme.fg
+                                }
+                                Text {
+                                    text: "10px bezel and concave inner corners around viewport"
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 11
+                                    color: Theme.fgMuted
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: 12
+                                color: Theme.hollowFrame ? Theme.accent : Theme.surfaceHigh
+
+                                Rectangle {
+                                    width: 18
+                                    height: 18
+                                    radius: 9
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Theme.hollowFrame ? parent.width - width - 3 : 3
+                                    color: Theme.hollowFrame ? Theme.accentFg : Theme.fg
+                                    Behavior on x { NumberAnimation { duration: Theme.animFast } }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Theme.setHollowFrame(!Theme.hollowFrame)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // === NETWORK TAB =============================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "network"
+                    Layout.fillWidth: true
+                    spacing: Theme.space3
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "Network"
+                            font.family: Theme.fontSans
+                            font.pixelSize: 18
+                            font.weight: Font.DemiBold
+                            color: Theme.fg
+                            Layout.fillWidth: true
+                        }
+                        BarButton {
+                            active: ShellState.wifiEnabled
+                            onClicked: ShellState.toggleWifi()
+                            Text {
+                                text: ShellState.wifiEnabled ? "Wi-Fi On" : "Wi-Fi Off"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 12
+                                color: ShellState.wifiEnabled ? Theme.accent : Theme.fgMuted
+                            }
+                        }
+                        BarButton {
+                            onClicked: ShellState.scanWifi()
+                            Text { text: "󰑐 Scan"; font.family: Theme.fontMono; font.pixelSize: 12; color: Theme.fgMuted }
+                        }
+                    }
+
+                    Text {
+                        text: "Active: " + ShellState.networkName + " (" + ShellState.networkType + ")"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        color: Theme.fgMuted
+                    }
+
+                    Repeater {
+                        model: ShellState.wifiNetworks
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 38
+                            radius: Theme.radiusMd
+                            color: modelData.inUse ? Theme.surface : (wfMouse.containsMouse ? Theme.bgAlt : "transparent")
+                            border.width: modelData.inUse ? 1 : 0
+                            border.color: Theme.accent
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                Text {
+                                    text: modelData.secured ? "󰤪" : "󰤨"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 14
+                                    color: modelData.inUse ? Theme.accent : Theme.fgMuted
+                                }
+                                Text {
+                                    text: modelData.ssid
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    font.weight: modelData.inUse ? Font.DemiBold : Font.Normal
+                                    color: Theme.fg
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: modelData.signal + "%"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 11
+                                    color: Theme.fgMuted
+                                }
+                            }
+
+                            MouseArea {
+                                id: wfMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ShellState.connectWifi(modelData.ssid)
+                            }
+                        }
+                    }
+                }
+
+                // === SOUND TAB ===============================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "sound"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Sound"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    HollowSlider {
+                        label: ShellState.muted ? "Muted" : "Output"
+                        value: ShellState.volume
+                        muted: ShellState.muted
+                        onMoved: (v) => ShellState.setVolume(v)
+                        onLabelClicked: ShellState.toggleMute()
+                    }
+
+                    Text {
+                        text: "Output devices"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        color: Theme.fgMuted
+                    }
+
+                    Repeater {
+                        model: Pipewire.nodes
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool isSink: modelData && modelData.isSink && !modelData.isStream
+                            readonly property bool isDefault: isSink && Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id
+                            visible: isSink
+
+                            Layout.fillWidth: true
+                            implicitHeight: 38
+                            radius: Theme.radiusMd
+                            color: isDefault ? Theme.surface : (skMouse.containsMouse ? Theme.bgAlt : "transparent")
+                            border.width: isDefault ? 1 : 0
+                            border.color: Theme.accent
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                Text {
+                                    text: isDefault ? "󰕾" : "󰓃"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 14
+                                    color: isDefault ? Theme.accent : Theme.fgMuted
+                                }
+                                Text {
+                                    text: modelData ? (modelData.description || modelData.name) : ""
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    color: Theme.fg
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            MouseArea {
+                                id: skMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Pipewire.preferredDefaultAudioSink = modelData
+                            }
+                        }
+                    }
+                }
+
+                // === BLUETOOTH TAB ===========================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "bluetooth"
+                    Layout.fillWidth: true
+                    spacing: Theme.space3
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "Bluetooth"
+                            font.family: Theme.fontSans
+                            font.pixelSize: 18
+                            font.weight: Font.DemiBold
+                            color: Theme.fg
+                            Layout.fillWidth: true
+                        }
+                        BarButton {
+                            active: ShellState.btEnabled
+                            onClicked: ShellState.toggleBluetooth()
+                            Text {
+                                text: ShellState.btEnabled ? "On" : "Off"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 12
+                                color: ShellState.btEnabled ? Theme.accent : Theme.fgMuted
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: !ShellState.btAdapter
+                        text: "No Bluetooth adapter detected"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 13
+                        color: Theme.fgSubtle
+                    }
+
+                    Repeater {
+                        model: Bluetooth.devices
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            radius: Theme.radiusMd
+                            color: modelData.connected ? Theme.surface : (btMouse.containsMouse ? Theme.bgAlt : "transparent")
+                            border.width: modelData.connected ? 1 : 0
+                            border.color: Theme.accent
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                Text {
+                                    text: modelData.connected ? "󰂱" : "󰂯"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 14
+                                    color: modelData.connected ? Theme.accent : Theme.fgMuted
+                                }
+                                Text {
+                                    text: modelData.name || modelData.address
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    color: Theme.fg
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: modelData.connected ? "Connected" : (modelData.paired ? "Paired" : "Available")
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 11
+                                    color: modelData.connected ? Theme.accent : Theme.fgMuted
+                                }
+                            }
+
+                            MouseArea {
+                                id: btMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (modelData.connected) modelData.disconnect();
+                                    else modelData.connect();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // === POWER TAB ===============================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "power"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Power"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    Rectangle {
+                        visible: ShellState.hasBattery
+                        Layout.fillWidth: true
+                        implicitHeight: 56
+                        radius: Theme.radiusMd
+                        color: Theme.bgAlt
+                        border.width: 1
+                        border.color: Theme.border
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            Text {
+                                text: ShellState.batteryCharging ? "Charging" : "On battery"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: Theme.fg
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: ShellState.batteryPercent + "%"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 16
+                                font.weight: Font.DemiBold
+                                color: Theme.accent
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "Power profile"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        color: Theme.fgMuted
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+
+                        Repeater {
+                            model: [
+                                { label: "Power saver", desc: "Maximize battery life", profile: PowerProfile.PowerSaver },
+                                { label: "Balanced", desc: "Standard performance and power usage", profile: PowerProfile.Balanced },
+                                { label: "Performance", desc: "High CPU/GPU boost", profile: PowerProfile.Performance }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool selected: PowerProfiles.profile === modelData.profile
+                                visible: modelData.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
+
+                                Layout.fillWidth: true
+                                implicitHeight: 48
+                                radius: Theme.radiusMd
+                                color: selected ? Theme.accent : (pmMouse.containsMouse ? Theme.surface : Theme.bgAlt)
+                                border.width: selected ? 0 : 1
+                                border.color: Theme.border
+
+                                ColumnLayout {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    spacing: 1
+                                    Text {
+                                        text: modelData.label
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        color: selected ? Theme.accentFg : Theme.fg
+                                    }
+                                    Text {
+                                        text: modelData.desc
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 11
+                                        color: selected ? Theme.accentFg : Theme.fgMuted
+                                        opacity: selected ? 0.85 : 1.0
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: pmMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: PowerProfiles.profile = modelData.profile
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // === DISPLAY TAB =============================================
+                ColumnLayout {
+                    visible: ShellState.settingsTab === "display"
+                    Layout.fillWidth: true
+                    spacing: Theme.space4
+
+                    Text {
+                        text: "Display"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        color: Theme.fg
+                    }
+
+                    HollowSlider {
+                        visible: ShellState.hasBrightness
+                        label: "Brightness"
+                        value: ShellState.brightness
+                        onMoved: (v) => ShellState.setBrightness(v)
+                    }
+
+                    QuickTile {
+                        icon: "󰖔"
+                        title: "Night light (hyprsunset)"
+                        subtitle: ShellState.nightLightActive ? "Warm 4500K active" : "Off"
+                        active: ShellState.nightLightActive
+                        onClicked: ShellState.toggleNightLight()
+                    }
+
+                    Text {
+                        text: "Connected monitors"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        color: Theme.fgMuted
+                    }
+
+                    Repeater {
+                        model: Hyprland.monitors
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 46
+                            radius: Theme.radiusMd
+                            color: Theme.bgAlt
+                            border.width: 1
+                            border.color: modelData.focused ? Theme.accent : Theme.border
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                Text {
+                                    text: modelData.name
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    color: Theme.fg
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: modelData.width + "x" + modelData.height + "  @" + modelData.scale.toFixed(2) + "x"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    color: Theme.fgMuted
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

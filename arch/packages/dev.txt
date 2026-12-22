@@ -1,0 +1,32 @@
+# Editors, compilers, runtimes, containers, cloud/git CLIs (Arch official repos)
+neovim
+tree-sitter-cli
+lua51
+luarocks
+lazygit
+tmux
+
+# Runtimes & Toolchains
+mise
+rustup
+clang
+llvm
+llvm-libs
+cmake
+ninja
+python
+
+# Containers (rootless Podman + Docker CLI compatibility)
+podman
+podman-compose
+podman-docker
+
+# Cloud & Git Forge CLIs
+azure-cli
+github-cli
+glab
+
+# Script linting/formatting & QML LSP
+shellcheck
+shfmt
+qt6-languageserver

@@ -1,0 +1,27 @@
+# Dynamic theme colors (rendered by `theme-apply`)
+config-file = ?~/.config/theme/generated/ghostty.conf
+
+# Font
+font-family = "SauceCodePro Nerd Font Mono"
+font-style = Regular
+font-size = 9
+
+# Window
+window-padding-x = 0
+window-padding-y = 0
+window-padding-color = background
+window-padding-balance = true
+confirm-close-surface = false
+resize-overlay = never
+
+# Cursor styling
+cursor-style = block
+cursor-style-blink = false
+shell-integration-features = no-cursor
+
+# Keybindings
+keybind = f11=toggle_fullscreen
+
+# Extras
+focus-follows-mouse = true
+link-url = true
