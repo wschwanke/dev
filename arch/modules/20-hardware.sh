@@ -61,7 +61,7 @@ fi
 if has_pci_vendor 0x1002 0x03; then
   HAS_AMD_GPU=true
   log_info "Detected AMD GPU -> Mesa + Vulkan + VA-API"
-  PACMAN_HW_PKGS+=(mesa vulkan-radeon libva-mesa-driver)
+  PACMAN_HW_PKGS+=(mesa vulkan-radeon)
 fi
 
 # --- NVIDIA GPU --------------------------------------------------------------
@@ -123,8 +123,9 @@ if has_pci_vendor 0x10de 0x03; then
     log_info "Turing+ NVIDIA GPU detected -> nvidia-open-dkms"
     PACMAN_HW_PKGS+=(nvidia-open-dkms nvidia-utils libva-nvidia-driver egl-wayland)
   else
-    log_info "Pre-Turing NVIDIA GPU detected -> nvidia-dkms"
-    PACMAN_HW_PKGS+=(nvidia-dkms nvidia-utils libva-nvidia-driver egl-wayland)
+    log_info "Pre-Turing NVIDIA GPU detected -> nvidia-580xx-dkms (AUR)"
+    PACMAN_HW_PKGS+=(egl-wayland)
+    AUR_HW_PKGS+=(nvidia-580xx-dkms nvidia-580xx-utils)
   fi
 
   if nvidia_owns_display; then

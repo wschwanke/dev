@@ -7,7 +7,6 @@ hypridle
 hyprsunset
 hyprpicker
 hyprpaper
-hyprland-preview-share-picker
 
 # Quickshell & Qt/Wayland support
 quickshell
@@ -17,7 +16,7 @@ qt6-declarative
 qt6-svg
 qt6-multimedia
 qt6-imageformats
-qtengine
+qt6ct
 
 # Portals, clipboard, screenshots, notifications
 xdg-desktop-portal-hyprland
