@@ -4,7 +4,7 @@ Modular, bloat-free Arch Linux + Hyprland + custom **Everforest Hollow** Quicksh
 
 ## Fresh Arch Install Bootstrap
 
-From a fresh base Arch Linux install (with LUKS encryption + your user in `wheel`):
+From a fresh base Arch Linux install (with LUKS encryption + your user in `wheel`). Without LUKS, TTY autologin and the unlocked keyring are skipped:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/wschwanke/dev/main/arch/bootstrap.sh | bash
@@ -30,7 +30,7 @@ Review [config.env](config.env) to tweak defaults (`DEFAULT_THEME`, `ENABLE_AUTO
 
 ## Shared Color Theme Engine
 
-The active palette lives at `~/.config/theme/current.json`.
+The active palette lives at `~/.config/theme/current.json`. Re-running `install.sh` keeps it.
 
 ```bash
 xtm-theme-apply --list
@@ -44,13 +44,17 @@ xtm-theme-apply --reload          # Re-render after editing current.json
 
 `xtm-theme-apply` updates and live-reloads:
 - **Quickshell** (live-watches `~/.config/theme/current.json` via `FileView`, plus live preset & accent picker in `Settings -> Appearance`)
-- **Hyprland** (`~/.config/theme/generated/hyprland.conf` + `hyprctl reload`)
+- **Hyprland** (`~/.config/theme/generated/hyprland.lua` + `hyprctl reload`) and **hyprlock** (`~/.config/theme/generated/hyprlock.conf`)
 - **Wallpaper** (renders & rasterizes themed Forest Ridges SVG to `~/.config/theme/generated/wallpaper.png` and updates `hyprpaper`)
 - **Ghostty** (`~/.config/theme/generated/ghostty.conf` + `SIGUSR2`)
 - **GTK 3/4 & CSS** (`~/.config/theme/generated/colors.css` + `gtk-3.0`/`gtk-4.0` imports)
 - **Starship** (`~/.config/starship.toml`)
 - **Yazi** (`~/.config/yazi/theme.toml`)
 - **Neovim** (`lua/config/settings.lua` reads `nvimTheme` & `mode` from `current.json`, plus `~/.config/theme/generated/nvim-palette.lua`)
+
+## Hyprland Config
+
+Hyprland 0.57+ only reads Lua, so `stow/hypr` holds `hyprland.lua` plus one module per topic. `modules/20-hardware.sh` writes GPU variables to `~/.config/hypr/hardware.lua`. Check edits with `hyprland --verify-config`. hyprlock, hypridle and hyprpaper still use `.conf` files.
 
 ## Hollow Quickshell Highlights & Keybindings
 
@@ -62,6 +66,7 @@ xtm-theme-apply --reload          # Re-render after editing current.json
 - `Super + ,` — Settings (Appearance, Network, Sound, Bluetooth, Power, Display, Notifications, Keyboard, Date & time)
 - `Super + Shift + N` — Notification center
 - `Super + Shift + /` — Shortcut cheat sheet
+- `Super + Ctrl + L` — Lock screen
 - `Super + Esc` — Session menu (Lock, Suspend, Log out, Reboot, Shut down)
 - Built-in Hollow **Polkit** authentication prompt, **Focus Timer + To-Do** drawer, **System Monitor**, **Calendar + MPRIS media player**, and bottom **Volume/Brightness OSD**.
 

@@ -36,7 +36,7 @@ HollowDrawer {
                 { keys: "Super + Shift+hjkl", label: "Move window" },
                 { keys: "Super + 1–0",      label: "Switch workspace" },
                 { keys: "Super + Shift+1–0",label: "Send to workspace" },
-                { keys: "Super + J",        label: "Toggle split" },
+                { keys: "Super + Ctrl+J",   label: "Toggle split" },
                 { keys: "Super + Drag",     label: "Move window" },
                 { keys: "Super + R-Drag",   label: "Resize window" }
             ]
@@ -53,7 +53,7 @@ HollowDrawer {
                 { keys: "Super + Shift+N",  label: "Notifications" },
                 { keys: "Super + Shift+/",  label: "Shortcut sheet" },
                 { keys: "Super + Esc",      label: "Session menu" },
-                { keys: "Super + L",        label: "Lock screen" }
+                { keys: "Super + Ctrl+L",   label: "Lock screen" }
             ]
         }
     ]

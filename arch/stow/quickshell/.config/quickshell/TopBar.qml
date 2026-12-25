@@ -103,9 +103,9 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Hyprland.dispatch("workspace " + wsId)
+                        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsId + " })")
                         onWheel: (w) => {
-                            Hyprland.dispatch(w.angleDelta.y > 0 ? "workspace e-1" : "workspace e+1");
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + (w.angleDelta.y > 0 ? "e-1" : "e+1") + "\" })");
                         }
                     }
                 }

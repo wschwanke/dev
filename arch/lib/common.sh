@@ -63,6 +63,13 @@ has_battery() {
     compgen -G "/sys/class/power_supply/macsmc-battery" >/dev/null
 }
 
+# True when the root filesystem sits on a dm-crypt/LUKS device (directly or under LVM).
+root_is_encrypted() {
+  local source
+  source="$(findmnt -nvo SOURCE /)" || return 1
+  lsblk -nso TYPE "$source" 2>/dev/null | grep -qx 'crypt'
+}
+
 # Check PCI devices via sysfs (avoids lspci waking runtime-suspended GPUs).
 # Usage: has_pci_vendor <vendor_hex> [class_prefix_hex]
 # Example: has_pci_vendor 0x10de 0x03  (NVIDIA display controller)

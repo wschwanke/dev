@@ -27,20 +27,46 @@ done
 mkdir -p "${HOME}/.config/theme"
 ln -sfn "${ARCH_ROOT}/themes" "${HOME}/.config/theme/source"
 
-# --- Stow packages (backing up any non-symlink conflicts first) --------------
+# --- Stow packages (backing up any conflicts first) --------------
+# True for links stow can manage itself: relative links that resolve into STOW_DIR.
+is_stow_link() {
+  [[ "$(readlink "$1")" != /* && "$(readlink -m "$1")" == "$(readlink -f "$STOW_DIR")"/* ]]
+}
+
 backup_conflicts() {
   local pkg_dir="$1"
-  local rel target backed_up=false
+  local rel path part target backed_up=false
+  local -a parts
 
   while IFS= read -r -d '' file; do
     rel="${file#"${pkg_dir}/"}"
-    target="${HOME}/${rel}"
-    if [[ -e "$target" && ! -L "$target" ]]; then
-      mkdir -p "${BACKUP_DIR}/$(dirname "$rel")"
-      mv "$target" "${BACKUP_DIR}/${rel}"
+    IFS='/' read -r -a parts <<< "$rel"
+    path=""
+
+    # Walk down from $HOME and stop at the first thing that isn't a real directory, so files are
+    # never moved through a symlinked parent (which would take them out of the link's target).
+    for part in "${parts[@]}"; do
+      path="${path:+${path}/}${part}"
+      target="${HOME}/${path}"
+
+      if [[ -L "$target" ]]; then
+        is_stow_link "$target" && break
+        if [[ "$path" == ".config" ]]; then
+          log_error "${target} is a symlink; stow needs a real directory there."
+          exit 1
+        fi
+      elif [[ ! -e "$target" ]]; then
+        break
+      elif [[ -d "$target" && "$path" != "$rel" ]]; then
+        continue
+      fi
+
+      mkdir -p "${BACKUP_DIR}/$(dirname "$path")"
+      mv "$target" "${BACKUP_DIR}/${path}"
       backed_up=true
-    fi
-  done < <(find "$pkg_dir" -type f -print0)
+      break
+    done
+  done < <(find "$pkg_dir" -type f ! -name .gitignore -print0) # stow ignores .gitignore
 
   if [[ "$backed_up" == "true" ]]; then
     log_warn "Backed up conflicting files for $(basename "$pkg_dir") to ${BACKUP_DIR}"
@@ -78,6 +104,11 @@ if [[ -n "${NVIM_CONFIG_REPO:-}" ]]; then
   fi
 fi
 
-# --- Apply default shared color theme ----------------------------------------
-log_info "Applying default theme: ${DEFAULT_THEME}..."
-"${ARCH_ROOT}/bin/xtm-theme-apply" "${DEFAULT_THEME}"
+# --- Apply shared color theme (keep the current one on re-runs) --------------
+if [[ -f "${HOME}/.config/theme/current.json" ]]; then
+  log_info "Re-rendering the current theme..."
+  "${ARCH_ROOT}/bin/xtm-theme-apply" --reload
+else
+  log_info "Applying default theme: ${DEFAULT_THEME}..."
+  "${ARCH_ROOT}/bin/xtm-theme-apply" "${DEFAULT_THEME}"
+fi

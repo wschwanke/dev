@@ -7,6 +7,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Notifications
 import Quickshell.Services.UPower
 import Quickshell.Bluetooth
+import Quickshell.Networking
 
 // Central reactive shell state: drawers, launcher, OSD, notifications,
 // Wi-Fi/network, brightness, night light, and audio helpers.
@@ -39,7 +40,19 @@ Singleton {
     property string networkType: "none"   // "wifi", "ethernet", "none"
     property string networkName: "Disconnected"
     property int wifiSignal: 0
-    property var wifiNetworks: []
+
+    // Wi-Fi networks & connecting (native NetworkManager backend; scans while Settings > Network is open)
+    readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var wifiNetworks: {
+        if (!wifiDevice) return [];
+        return wifiDevice.networks.values
+            .filter(n => n.name.length > 0)
+            .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
+            .slice(0, 12);
+    }
+    property QtObject wifiTarget: null    // network being connected to
+    property bool wifiPasswordNeeded: false
+    property string wifiMessage: ""
 
     // Brightness telemetry (laptop backlights via brightnessctl)
     property bool hasBrightness: false
@@ -97,7 +110,6 @@ Singleton {
         settingsTab = tab || "appearance";
         activeDrawer = "settings";
         refreshSystemState();
-        scanWifi();
     }
 
     function closeAll() {
@@ -168,13 +180,43 @@ Singleton {
         wifiToggleProc.running = true;
     }
 
-    function connectWifi(ssid) {
-        wifiConnectProc.command = ["nmcli", "device", "wifi", "connect", ssid];
-        wifiConnectProc.running = true;
+    function wifiIsOpen(network) {
+        return network.security === WifiSecurityType.Open || network.security === WifiSecurityType.Owe;
     }
 
-    function scanWifi() {
-        wifiScanProc.running = true;
+    function wifiUsesPassword(network) {
+        return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security);
+    }
+
+    function connectWifi(network) {
+        cancelWifi();
+        if (network.connected) return;
+        wifiTarget = network;
+        if (network.known || wifiIsOpen(network)) {
+            wifiMessage = "Connecting to " + network.name + "...";
+            network.connect();
+        } else if (wifiUsesPassword(network)) {
+            wifiPasswordNeeded = true;
+        } else {
+            wifiMessage = network.name + " uses enterprise or legacy security. Set it up with nmtui.";
+        }
+    }
+
+    function submitWifiPassword(password) {
+        if (!wifiTarget) return;
+        if (password.length < 8 && wifiTarget.security !== WifiSecurityType.Sae) {
+            wifiMessage = "Wi-Fi passwords have at least 8 characters.";
+            return;
+        }
+        wifiPasswordNeeded = false;
+        wifiMessage = "Connecting to " + wifiTarget.name + "...";
+        wifiTarget.connectWithPsk(password);
+    }
+
+    function cancelWifi() {
+        wifiTarget = null;
+        wifiPasswordNeeded = false;
+        wifiMessage = "";
     }
 
     function toggleBluetooth() {
@@ -195,8 +237,8 @@ Singleton {
     }
 
     function runDetached(cmd) {
-        detachedProc.command = ["sh", "-c", cmd];
-        detachedProc.running = true;
+        // Not a shared Process: that would queue this behind whatever it is still running.
+        Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
     function copyToClipboard(text) {
@@ -220,14 +262,28 @@ Singleton {
         timerRemaining = 1500;
     }
 
+    // Closing a notification tells the sender and, through its closed signal, removes it from both lists.
     function dismissNotification(id) {
+        const item = notificationHistory.concat(activeToasts).find(n => n.id === id);
+        if (item) item.ref.dismiss();
+    }
+
+    function clearNotifications() {
+        for (const item of notificationHistory.concat(activeToasts)) {
+            dismissNotification(item.id);
+        }
+    }
+
+    function forgetNotification(id) {
         notificationHistory = notificationHistory.filter(n => n.id !== id);
         activeToasts = activeToasts.filter(n => n.id !== id);
     }
 
-    function clearNotifications() {
-        notificationHistory = [];
-        activeToasts = [];
+    // Transient notifications are never kept in history, so they end with their toast.
+    function retireToasts(items) {
+        for (const item of items) {
+            if (item.ref.transient) item.ref.expire();
+        }
     }
 
     function refreshSystemState() {
@@ -284,17 +340,22 @@ Singleton {
         keepOnReload: false
 
         onNotification: (n) => {
-            const item = {
-                id: n.id,
-                appName: n.appName || "System",
-                summary: n.summary || "",
-                body: n.body || "",
-                time: Qt.formatTime(new Date(), "HH:mm"),
-                ref: n
-            };
-            root.notificationHistory = [item].concat(root.notificationHistory).slice(0, 30);
+            if (n.transient && root.doNotDisturb) return;
+            n.tracked = true; // untracked notifications are closed as soon as this handler returns
+
+            // Views read text and actions from ref, so in-place updates from the sender show up.
+            const item = { id: n.id, time: Qt.formatTime(new Date(), "HH:mm"), ref: n };
+            n.closed.connect(() => root.forgetNotification(item.id));
+
+            if (!n.transient) {
+                const history = [item].concat(root.notificationHistory);
+                root.notificationHistory = history.slice(0, 30);
+                for (const old of history.slice(30)) old.ref.expire();
+            }
             if (!root.doNotDisturb) {
-                root.activeToasts = [item].concat(root.activeToasts).slice(0, 4);
+                const toasts = [item].concat(root.activeToasts);
+                root.activeToasts = toasts.slice(0, 4);
+                root.retireToasts(toasts.slice(4));
                 toastExpireTimer.restart();
             }
         }
@@ -305,7 +366,9 @@ Singleton {
         interval: root.toastTimeoutMs
         onTriggered: {
             if (root.activeToasts.length > 0) {
+                const expired = root.activeToasts.slice(-1);
                 root.activeToasts = root.activeToasts.slice(0, -1);
+                root.retireToasts(expired);
                 if (root.activeToasts.length > 0) restart();
             }
         }
@@ -334,41 +397,33 @@ Singleton {
     }
 
     Process {
-        id: wifiScanProc
-        command: ["sh", "-c", "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list 2>/dev/null | head -n 12"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const seen = {};
-                const list = [];
-                for (const raw of text.trim().split("\n")) {
-                    if (!raw) continue;
-                    const parts = raw.split(":");
-                    if (parts.length < 4) continue;
-                    const ssid = parts.slice(3).join(":").trim();
-                    if (!ssid || seen[ssid]) continue;
-                    seen[ssid] = true;
-                    list.push({
-                        inUse: parts[0] === "*",
-                        signal: parseInt(parts[1] || "0", 10),
-                        secured: (parts[2] || "").length > 0,
-                        ssid: ssid
-                    });
-                }
-                root.wifiNetworks = list;
-            }
-        }
-    }
-
-    Process {
         id: wifiToggleProc
         onExited: netStatusProc.running = true
     }
 
-    Process {
-        id: wifiConnectProc
-        onExited: {
+    Binding {
+        target: root.wifiDevice
+        when: root.wifiDevice !== null
+        property: "scannerEnabled"
+        value: root.activeDrawer === "settings" && root.settingsTab === "network"
+    }
+
+    Connections {
+        target: root.wifiTarget
+
+        function onConnectedChanged() {
+            if (!root.wifiTarget.connected) return;
+            root.cancelWifi();
             netStatusProc.running = true;
-            wifiScanProc.running = true;
+        }
+
+        function onConnectionFailed(reason) {
+            if (reason === ConnectionFailReason.NoSecrets && root.wifiUsesPassword(root.wifiTarget)) {
+                root.wifiMessage = "Wrong or missing password.";
+                root.wifiPasswordNeeded = true;
+            } else {
+                root.wifiMessage = "Could not connect to " + root.wifiTarget.name + " (" + ConnectionFailReason.toString(reason) + ").";
+            }
         }
     }
 
@@ -390,7 +445,6 @@ Singleton {
 
     Process { id: brightnessSetProc }
     Process { id: nightLightProc }
-    Process { id: detachedProc }
     Process { id: copyProc }
 
     Process {

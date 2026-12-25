@@ -26,11 +26,14 @@ if command -v git-lfs &>/dev/null; then
   git lfs install --skip-repo >/dev/null 2>&1 || true
 fi
 
-# Configure git identity only if ~/.gitconfig isn't already managed/populated
-if [[ ! -e "${HOME}/.gitconfig" ]]; then
-  git config --global user.name "${GIT_USER_NAME}"
-  git config --global user.email "${GIT_USER_EMAIL}"
-  git config --global core.editor "nvim"
-  git config --global init.defaultBranch "main"
-  git config --global pull.rebase false
-fi
+# Fill in git defaults without overriding any value that is already set.
+# Checked per key because `git lfs install` above already creates ~/.gitconfig.
+git_default() {
+  git config --global --get "$1" >/dev/null || git config --global "$1" "$2"
+}
+
+git_default user.name "${GIT_USER_NAME}"
+git_default user.email "${GIT_USER_EMAIL}"
+git_default core.editor "nvim"
+git_default init.defaultBranch "main"
+git_default pull.rebase false

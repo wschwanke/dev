@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "components"
 
 // Top-right floating notification toast stack.
 PanelWindow {
@@ -55,6 +56,17 @@ PanelWindow {
                     }
                 }
 
+                // Below the content so action buttons get their own clicks
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        const action = Array.from(modelData.ref?.actions ?? []).find(a => a.identifier === "default");
+                        if (action) action.invoke();
+                        else ShellState.dismissNotification(modelData.id);
+                    }
+                }
+
                 ColumnLayout {
                     id: innerCol
                     anchors.left: parent.left
@@ -66,7 +78,7 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: modelData.appName
+                            text: modelData.ref?.appName || "System"
                             font.family: Theme.fontSans
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -82,8 +94,8 @@ PanelWindow {
                     }
 
                     Text {
-                        visible: modelData.summary.length > 0
-                        text: modelData.summary
+                        visible: text.length > 0
+                        text: modelData.ref?.summary ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -93,14 +105,19 @@ PanelWindow {
                     }
 
                     Text {
-                        visible: modelData.body.length > 0
-                        text: modelData.body
+                        visible: text.length > 0
+                        text: modelData.ref?.body ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 12
                         color: Theme.fgMuted
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+
+                    NotificationActions {
+                        notification: modelData.ref
                         Layout.fillWidth: true
                     }
                 }
@@ -120,12 +137,6 @@ PanelWindow {
                         duration: ShellState.toastTimeoutMs
                         running: true
                     }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: ShellState.dismissNotification(modelData.id)
                 }
             }
         }

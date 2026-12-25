@@ -9,6 +9,11 @@ set -euo pipefail
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
+if ! root_is_encrypted; then
+  log_warn "Root filesystem is not LUKS-encrypted; skipping the unencrypted default keyring."
+  exit 0
+fi
+
 KEYRING_DIR="${HOME}/.local/share/keyrings"
 KEYRING_FILE="${KEYRING_DIR}/Default_keyring.keyring"
 DEFAULT_FILE="${KEYRING_DIR}/default"

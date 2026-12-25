@@ -48,6 +48,7 @@ HollowDrawer {
         // --- Left Sidebar Navigation -----------------------------------------
         ColumnLayout {
             Layout.preferredWidth: 168
+            Layout.fillWidth: false // nested layouts fill by default, which squeezes out the content
             Layout.fillHeight: true
             spacing: Theme.space1
 
@@ -100,7 +101,6 @@ HollowDrawer {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             ShellState.settingsTab = modelData.id;
-                            if (modelData.id === "network") ShellState.scanWifi();
                             if (modelData.id === "appearance") Theme.refreshPresets();
                         }
                     }
@@ -367,10 +367,6 @@ HollowDrawer {
                                 color: ShellState.wifiEnabled ? Theme.accent : Theme.fgMuted
                             }
                         }
-                        BarButton {
-                            onClicked: ShellState.scanWifi()
-                            Text { text: "󰑐 Scan"; font.family: Theme.fontMono; font.pixelSize: 12; color: Theme.fgMuted }
-                        }
                     }
 
                     Text {
@@ -380,6 +376,71 @@ HollowDrawer {
                         color: Theme.fgMuted
                     }
 
+                    Text {
+                        visible: text.length > 0
+                        text: ShellState.wifiMessage
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        color: Theme.yellow
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+
+                    // Outside the network list, which is rebuilt on every scan result
+                    RowLayout {
+                        visible: ShellState.wifiPasswordNeeded && ShellState.wifiTarget !== null
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+
+                        onVisibleChanged: {
+                            wifiPassword.text = "";
+                            if (visible) wifiPassword.forceActiveFocus();
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            radius: Theme.radiusMd
+                            color: Theme.bgAlt
+                            border.width: 1
+                            border.color: wifiPassword.activeFocus ? Theme.accent : Theme.border
+
+                            TextInput {
+                                id: wifiPassword
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.fg
+                                font.family: Theme.fontMono
+                                font.pixelSize: 13
+                                echoMode: TextInput.Password
+                                clip: true
+                                Keys.onReturnPressed: ShellState.submitWifiPassword(text)
+                                Keys.onEnterPressed: ShellState.submitWifiPassword(text)
+                                Keys.onEscapePressed: ShellState.cancelWifi()
+
+                                Text {
+                                    visible: wifiPassword.text.length === 0
+                                    text: "Password for " + (ShellState.wifiTarget?.name ?? "")
+                                    color: Theme.fgSubtle
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                        BarButton {
+                            active: true
+                            onClicked: ShellState.submitWifiPassword(wifiPassword.text)
+                            Text { text: "Connect"; font.family: Theme.fontSans; font.pixelSize: 12; color: Theme.accent }
+                        }
+                        BarButton {
+                            onClicked: ShellState.cancelWifi()
+                            Text { text: "Cancel"; font.family: Theme.fontSans; font.pixelSize: 12; color: Theme.fgMuted }
+                        }
+                    }
+
                     Repeater {
                         model: ShellState.wifiNetworks
                         delegate: Rectangle {
@@ -387,8 +448,8 @@ HollowDrawer {
                             Layout.fillWidth: true
                             implicitHeight: 38
                             radius: Theme.radiusMd
-                            color: modelData.inUse ? Theme.surface : (wfMouse.containsMouse ? Theme.bgAlt : "transparent")
-                            border.width: modelData.inUse ? 1 : 0
+                            color: modelData.connected ? Theme.surface : (wfMouse.containsMouse ? Theme.bgAlt : "transparent")
+                            border.width: modelData.connected ? 1 : 0
                             border.color: Theme.accent
 
                             RowLayout {
@@ -398,21 +459,21 @@ HollowDrawer {
                                 spacing: 10
 
                                 Text {
-                                    text: modelData.secured ? "󰤪" : "󰤨"
+                                    text: ShellState.wifiIsOpen(modelData) ? "󰤨" : "󰤪"
                                     font.family: Theme.fontMono
                                     font.pixelSize: 14
-                                    color: modelData.inUse ? Theme.accent : Theme.fgMuted
+                                    color: modelData.connected ? Theme.accent : Theme.fgMuted
                                 }
                                 Text {
-                                    text: modelData.ssid
+                                    text: modelData.name
                                     font.family: Theme.fontSans
                                     font.pixelSize: 13
-                                    font.weight: modelData.inUse ? Font.DemiBold : Font.Normal
+                                    font.weight: modelData.connected ? Font.DemiBold : Font.Normal
                                     color: Theme.fg
                                     Layout.fillWidth: true
                                 }
                                 Text {
-                                    text: modelData.signal + "%"
+                                    text: Math.round(modelData.signalStrength * 100) + "%"
                                     font.family: Theme.fontMono
                                     font.pixelSize: 11
                                     color: Theme.fgMuted
@@ -424,7 +485,7 @@ HollowDrawer {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: ShellState.connectWifi(modelData.ssid)
+                                onClicked: ShellState.connectWifi(modelData)
                             }
                         }
                     }
@@ -899,7 +960,7 @@ HollowDrawer {
                             anchors.fill: parent
                             anchors.margins: 12
                             spacing: 4
-                            Text { text: "Hyprland input profile (~/.config/hypr/input.conf)"; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.fg }
+                            Text { text: "Hyprland input profile (~/.config/hypr/input.lua)"; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.fg }
                             Text { text: "Layout: us (compose:ins)   ·   Repeat: 49/s after 220 ms   ·   NumLock on"; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.fgMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         }
                     }

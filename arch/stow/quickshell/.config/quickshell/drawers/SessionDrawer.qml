@@ -29,9 +29,9 @@ HollowDrawer {
 
         Repeater {
             model: [
-                { icon: "󰌾", label: "Lock", cmd: "hyprlock", danger: false },
+                { icon: "󰌾", label: "Lock", cmd: "pidof hyprlock || hyprlock", danger: false },
                 { icon: "󰤄", label: "Suspend", cmd: "systemctl suspend", danger: false },
-                { icon: "󰍃", label: "Log out", cmd: "uwsm stop || hyprctl dispatch exit", danger: false },
+                { icon: "󰍃", label: "Log out", cmd: "uwsm stop || hyprctl dispatch 'hl.dsp.exit()'", danger: false },
                 { icon: "󰜉", label: "Reboot", cmd: "systemctl reboot", danger: true },
                 { icon: "󰐥", label: "Shut down", cmd: "systemctl poweroff", danger: true }
             ]

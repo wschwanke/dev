@@ -81,6 +81,21 @@ matches_csv() {
   return 1
 }
 
+# Exit if a --only/--skip list names a module that doesn't exist.
+validate_csv() {
+  local flag="$1" csv="$2" item mod
+  local -a items
+  IFS=',' read -r -a items <<< "$csv"
+  for item in "${items[@]}"; do
+    [[ -z "$item" ]] && continue
+    for mod in "${MODULES[@]}"; do
+      [[ "$mod" == "$item" || "${mod#*-}" == "$item" ]] && continue 2
+    done
+    log_error "Unknown module in ${flag}: ${item} (see --list)"
+    exit 1
+  done
+}
+
 should_run() {
   local mod="$1"
   if [[ -n "$ONLY_LIST" ]] && ! matches_csv "$mod" "$ONLY_LIST"; then
@@ -94,6 +109,8 @@ should_run() {
 
 main() {
   require_non_root
+  validate_csv --only "$ONLY_LIST"
+  validate_csv --skip "$SKIP_LIST"
 
   log_section "Arch Linux Setup (${ARCH_ROOT})"
   log_info "Caching sudo credentials..."

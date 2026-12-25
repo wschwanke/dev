@@ -52,13 +52,15 @@ if command -v ufw &>/dev/null; then
 fi
 
 # --- TTY1 Autologin (for LUKS boot -> uwsm Hyprland) -------------------------
-if [[ "${ENABLE_AUTOLOGIN:-true}" == "true" ]]; then
+if [[ "${ENABLE_AUTOLOGIN:-true}" == "true" ]] && ! root_is_encrypted; then
+  log_warn "Root filesystem is not LUKS-encrypted; skipping TTY1 autologin."
+elif [[ "${ENABLE_AUTOLOGIN:-true}" == "true" ]]; then
   log_info "Configuring TTY1 autologin for ${USER}..."
   sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
   sudo tee /etc/systemd/system/getty@tty1.service.d/autologin.conf >/dev/null <<EOF
 [Service]
 ExecStart=
-ExecStart=-/sbin/agetty -o '-p -f -- \\u' --noclear --autologin ${USER} %I \$TERM
+ExecStart=-/sbin/agetty -o '-p -f -- \\\\u' --noclear --autologin ${USER} %I \$TERM
 EOF
 fi
 

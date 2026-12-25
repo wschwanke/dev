@@ -61,7 +61,7 @@ else
 fi
 
 for target in \
-  "${HOME}/.config/hypr/hyprland.conf" \
+  "${HOME}/.config/hypr/hyprland.lua" \
   "${HOME}/.config/quickshell/shell.qml" \
   "${HOME}/.config/ghostty/config" \
   "${HOME}/.config/nvim/init.lua" \
