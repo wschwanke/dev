@@ -26,7 +26,8 @@ azure-cli
 github-cli
 glab
 
-# Script linting/formatting & QML LSP
+# Code search, script linting/formatting & QML LSP
+ast-grep
 shellcheck
 shfmt
 qt6-languageserver

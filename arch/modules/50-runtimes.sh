@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Configure rustup, mise runtimes (node, python, dotnet), and rootless podman.
+# Configure rustup, mise runtimes (node, pnpm, python, dotnet), and rootless podman.
 
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
@@ -15,7 +15,7 @@ else
   log_warn "rustup not found; skipping Rust setup."
 fi
 
-# --- Mise (Node, Python, .NET, etc.) -----------------------------------------
+# --- Mise (Node, pnpm, Python, .NET, etc.) -----------------------------------
 if command -v mise &>/dev/null; then
   log_info "Ensuring mise config is ready and installing global runtimes..."
   mkdir -p "${HOME}/.config/mise"
