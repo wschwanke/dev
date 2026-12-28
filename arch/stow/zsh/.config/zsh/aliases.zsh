@@ -56,7 +56,6 @@ alias ....='cd ../../..'
 # Editor & tools
 n() { if (( $# == 0 )); then command nvim .; else command nvim "$@"; fi; }
 alias lg='lazygit'
-alias t='tmux attach || tmux new -s Work'
 
 # Git helpers & aliases
 _git_main_branch() {

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Put system files back to how they were in a snapper snapshot, then reinstall that kernel in /boot.
+# Works from a running system. /home is never touched.
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
+
+# shellcheck source=../lib/common.sh
+source "${ARCH_ROOT}/lib/common.sh"
+
+require_non_root
+
+if [[ ! -f /etc/snapper/configs/root ]]; then
+  log_error "Snapshots are not set up; run: ${ARCH_ROOT}/install.sh --only=snapshots"
+  exit 1
+fi
+
+if [[ ! "${1:-}" =~ ^[1-9][0-9]*$ ]]; then
+  sudo snapper -c root list --columns number,type,pre-number,date,description
+  printf '\nUsage: xtm-rollback <number>   ("pre" is the system before that update)\n'
+  exit 0
+fi
+SNAPSHOT="$1"
+
+if ! mountpoint -q /home; then
+  log_error "/home is on the same subvolume as /, so a rollback would also revert your files. Stopping."
+  exit 1
+fi
+
+if [[ -e /var/lib/pacman/db.lck ]]; then
+  log_error "pacman is running (or was interrupted: /var/lib/pacman/db.lck exists). Stopping."
+  exit 1
+fi
+
+CHANGES="$(sudo snapper -c root status "${SNAPSHOT}..0" | wc -l)"
+log_warn "This reverts ${CHANGES} system files to snapshot ${SNAPSHOT}, including changes in /etc and /var since then."
+read -rp "Continue? [y/N] " answer
+[[ "$answer" == [yY] ]] || exit 1
+
+sudo snapper -c root create --cleanup-algorithm number --description "before rollback to ${SNAPSHOT}"
+sudo snapper -c root undochange "${SNAPSHOT}..0"
+
+# "pre" snapshots are taken while pacman runs, so they contain its lock file.
+sudo rm -f /var/lib/pacman/db.lck
+
+# /boot is usually a separate partition that snapshots don't cover, so rebuild it to match.
+for pkgbase in /usr/lib/modules/*/pkgbase; do
+  image="$(dirname "$pkgbase")/vmlinuz"
+  pacman -Qqo "$image" &>/dev/null || continue # kept only for the running kernel
+  sudo install -Dm600 "$image" "/boot/vmlinuz-$(<"$pkgbase")"
+done
+sudo mkinitcpio -P
+
+log_info "Rolled back to snapshot ${SNAPSHOT}. Reboot now."

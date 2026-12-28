@@ -94,7 +94,7 @@ PanelWindow {
             const cmd = query.slice(1).trim();
             if (cmd.length > 0) {
                 ShellState.launcherOpen = false;
-                ShellState.runDetached(cmd);
+                ShellState.launch(["sh", "-c", cmd]);
             }
             return;
         }
@@ -103,7 +103,7 @@ PanelWindow {
             if (term.length > 0) {
                 ShellState.launcherOpen = false;
                 const url = "https://duckduckgo.com/?q=" + encodeURIComponent(term);
-                ShellState.runDetached("helium-browser " + JSON.stringify(url) + " >/dev/null 2>&1 &");
+                ShellState.launch(["helium-browser", url]);
             }
             return;
         }
@@ -112,7 +112,7 @@ PanelWindow {
         const idx = Math.max(0, Math.min(selectedIndex, list.length - 1));
         const app = list[idx];
         ShellState.launcherOpen = false;
-        app.execute();
+        ShellState.launch((app.runInTerminal ? ["ghostty", "-e"] : []).concat(app.command));
     }
 
     MouseArea {

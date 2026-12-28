@@ -3,9 +3,11 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import ".."
+import "../components"
 
-// Hollow Screenshot Capture Toolbar (Board 11, SUPER+Shift+S).
+// Hollow Screenshot & Recording Toolbar (Board 11, SUPER+Shift+S).
 // Region or Full screen, optional 3s delay, saves to ~/Pictures/Screenshots AND copies to clipboard.
+// Recordings go to ~/Videos/Recordings (bin/xtm-record).
 PanelWindow {
     id: root
 
@@ -25,6 +27,12 @@ PanelWindow {
     color: "transparent"
 
     property bool delay3s: false
+    property bool recordAudio: false
+
+    function record(target) {
+        ShellState.closeAll();
+        ShellState.startRecording(target, recordAudio);
+    }
 
     function runCapture(mode) {
         const delayCmd = delay3s ? "sleep 3 && " : "sleep 0.25 && ";
@@ -71,71 +79,61 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 8
 
-            Rectangle {
-                Layout.preferredWidth: regLbl.implicitWidth + 20
-                Layout.preferredHeight: 32
-                radius: Theme.radiusMd
-                color: Theme.accent
-                Text {
-                    id: regLbl
-                    anchors.centerIn: parent
-                    text: "󰩭  Region"
-                    font.family: Theme.fontSans
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    color: Theme.accentFg
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.runCapture("region")
-                }
+            CaptureButton {
+                text: "󰩭  Region"
+                fill: Theme.accent
+                textColor: Theme.accentFg
+                borderColor: Theme.accent
+                onClicked: root.runCapture("region")
+            }
+
+            CaptureButton {
+                text: "󰍹  Full screen"
+                onClicked: root.runCapture("full")
+            }
+
+            CaptureButton {
+                text: root.delay3s ? "󱎫 Delay 3s: On" : "󱎫 Delay 3s"
+                textColor: root.delay3s ? Theme.accent : Theme.fgMuted
+                borderColor: root.delay3s ? Theme.accent : Theme.border
+                onClicked: root.delay3s = !root.delay3s
             }
 
             Rectangle {
-                Layout.preferredWidth: fullLbl.implicitWidth + 20
-                Layout.preferredHeight: 32
-                radius: Theme.radiusMd
-                color: fullMouse.containsMouse ? Theme.surface : Theme.bgAlt
-                border.width: 1
-                border.color: Theme.borderControl
-                Text {
-                    id: fullLbl
-                    anchors.centerIn: parent
-                    text: "󰍹  Full screen"
-                    font.family: Theme.fontSans
-                    font.pixelSize: 13
-                    color: Theme.fg
-                }
-                MouseArea {
-                    id: fullMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.runCapture("full")
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 20
+                color: Theme.border
+            }
+
+            CaptureButton {
+                visible: ShellState.recording
+                text: "󰓛  Stop recording  " + ShellState.recordingDisplay
+                textColor: Theme.red
+                borderColor: Theme.red
+                onClicked: {
+                    ShellState.closeAll();
+                    ShellState.stopRecording();
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: delLbl.implicitWidth + 18
-                Layout.preferredHeight: 32
-                radius: Theme.radiusMd
-                color: root.delay3s ? Theme.surface : Theme.bgAlt
-                border.width: 1
-                border.color: root.delay3s ? Theme.accent : Theme.border
-                Text {
-                    id: delLbl
-                    anchors.centerIn: parent
-                    text: root.delay3s ? "󱎫 Delay 3s: On" : "󱎫 Delay 3s"
-                    font.family: Theme.fontSans
-                    font.pixelSize: 12
-                    color: root.delay3s ? Theme.accent : Theme.fgMuted
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.delay3s = !root.delay3s
-                }
+            CaptureButton {
+                visible: !ShellState.recording
+                text: "󰑊  Record region"
+                onClicked: root.record("region")
+            }
+
+            CaptureButton {
+                visible: !ShellState.recording
+                text: "󰑊  Record screen"
+                onClicked: root.record("screen")
+            }
+
+            CaptureButton {
+                visible: !ShellState.recording
+                text: root.recordAudio ? "󰕾 Sound: On" : "󰖁 Sound: Off"
+                textColor: root.recordAudio ? Theme.accent : Theme.fgMuted
+                borderColor: root.recordAudio ? Theme.accent : Theme.border
+                onClicked: root.recordAudio = !root.recordAudio
             }
 
             Rectangle {

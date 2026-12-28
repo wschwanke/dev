@@ -6,8 +6,7 @@ set -euo pipefail
 
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
-# shellcheck source=../config.env
-source "${ARCH_ROOT}/config.env"
+load_config
 
 BIN_DIR="${HOME}/.local/bin"
 STOW_DIR="${ARCH_ROOT}/stow"
@@ -89,6 +88,16 @@ for pkg in "${STOW_PACKAGES[@]}"; do
   backup_conflicts "${STOW_DIR}/${pkg}"
   stow --no-folding --restow --dir="$STOW_DIR" --target="$HOME" "$pkg"
 done
+
+# --- Link this machine's Hyprland overrides (hosts/<hostname>/hypr.lua) -------
+HOST_HYPR="$(host_dir)/hypr.lua"
+HOST_HYPR_LINK="${HOME}/.config/hypr/host.lua"
+if [[ -f "$HOST_HYPR" ]]; then
+  log_info "Linking ${HOST_HYPR}..."
+  ln -sfn "$HOST_HYPR" "$HOST_HYPR_LINK"
+elif [[ -L "$HOST_HYPR_LINK" ]]; then
+  rm "$HOST_HYPR_LINK"
+fi
 
 # --- Neovim external config repo (if configured) -----------------------------
 if [[ -n "${NVIM_CONFIG_REPO:-}" ]]; then

@@ -18,7 +18,8 @@ NVIDIA_USES_OPEN=false
 NVIDIA_IS_DISPLAY=false
 
 PACMAN_HW_PKGS=()
-AUR_HW_PKGS=()
+AUR_HW_PKGS=()       # GPU drivers: a failure stops the install
+AUR_HW_OPTIONAL=()   # vendor tools: a failure is only reported
 REBUILD_INITRAMFS=false
 
 # --- CPU Microcode -----------------------------------------------------------
@@ -148,7 +149,7 @@ if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/i
   if pkg_installed linux && ! pkg_installed linux-headers; then
     PACMAN_HW_PKGS+=(linux-headers)
   fi
-  AUR_HW_PKGS+=(system76-driver system76-acpi-dkms system76-dkms-git firmware-manager-git)
+  AUR_HW_OPTIONAL+=(system76-driver system76-acpi-dkms system76-dkms-git firmware-manager-git)
 fi
 
 # --- SteelSeries Peripheral Auto-Detect (rivalcfg) ---------------------------
@@ -156,7 +157,7 @@ HAS_STEELSERIES=false
 if has_usb_vendor 1038; then
   HAS_STEELSERIES=true
   log_info "Detected SteelSeries USB device (1038) -> scheduling rivalcfg"
-  AUR_HW_PKGS+=(rivalcfg)
+  AUR_HW_OPTIONAL+=(rivalcfg)
 fi
 
 # --- Install Detected Hardware Packages --------------------------------------
@@ -171,6 +172,11 @@ if (( ${#AUR_HW_PKGS[@]} > 0 )); then
   mapfile -t AUR_HW_PKGS < <(printf '%s\n' "${AUR_HW_PKGS[@]}" | sort -u)
   log_info "Installing hardware packages (AUR): ${AUR_HW_PKGS[*]}"
   paru_install "${AUR_HW_PKGS[@]}"
+fi
+
+if (( ${#AUR_HW_OPTIONAL[@]} > 0 )); then
+  log_info "Installing vendor tools (AUR): ${AUR_HW_OPTIONAL[*]}"
+  paru_install_optional "${AUR_HW_OPTIONAL[@]}"
 fi
 
 if [[ "$REBUILD_INITRAMFS" == "true" ]]; then

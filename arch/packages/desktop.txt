@@ -27,6 +27,8 @@ wl-clip-persist
 cliphist
 grim
 slurp
+gpu-screen-recorder
+libnotify
 wtype
 brightnessctl
 

@@ -29,11 +29,12 @@ Singleton {
     // Focus timer state (shown in TopBar while active)
     property bool timerRunning: false
     property int timerRemaining: 1500
-    readonly property string timerDisplay: {
-        const mins = Math.floor(timerRemaining / 60);
-        const secs = timerRemaining % 60;
-        return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
-    }
+    readonly property string timerDisplay: formatClock(timerRemaining)
+
+    // Screen recording (bin/xtm-record, which reports back through the shell IPC handler)
+    property bool recording: false
+    property int recordingSeconds: 0
+    readonly property string recordingDisplay: formatClock(recordingSeconds)
 
     // Network telemetry (refreshed via nmcli)
     property bool wifiEnabled: true
@@ -95,6 +96,12 @@ Singleton {
             if (root.audioSource) list.push(root.audioSource);
             return list;
         }
+    }
+
+    function formatClock(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
     }
 
     function toggleDrawer(name) {
@@ -241,6 +248,24 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
+    // Runs in its own systemd scope, so the app isn't tied to this shell's service.
+    function launch(command) {
+        Quickshell.execDetached(["uwsm", "app", "--"].concat(command));
+    }
+
+    function startRecording(target, withAudio) {
+        Quickshell.execDetached(["xtm-record", target].concat(withAudio ? ["--audio"] : []));
+    }
+
+    function stopRecording() {
+        Quickshell.execDetached(["xtm-record", "stop"]);
+    }
+
+    function setRecording(active) {
+        recordingSeconds = 0;
+        recording = active;
+    }
+
     function copyToClipboard(text) {
         copyProc.command = ["wl-copy", text];
         copyProc.running = true;
@@ -295,6 +320,7 @@ Singleton {
     Component.onCompleted: {
         refreshSystemState();
         refreshWeather();
+        recordingCheckProc.running = true;
     }
 
     Timer {
@@ -323,6 +349,13 @@ Singleton {
                 root.runDetached("notify-send 'Focus timer' 'Time is up!'");
             }
         }
+    }
+
+    Timer {
+        interval: 1000
+        running: root.recording
+        repeat: true
+        onTriggered: root.recordingSeconds += 1
     }
 
     Timer {
@@ -446,6 +479,19 @@ Singleton {
     Process { id: brightnessSetProc }
     Process { id: nightLightProc }
     Process { id: copyProc }
+
+    // A recording outlives a shell restart, so pick it up again.
+    Process {
+        id: recordingCheckProc
+        command: ["sh", "-c", "systemctl --user is-active --quiet xtm-record.service && echo $(($(date +%s) - $(date -d \"$(systemctl --user show -P ActiveEnterTimestamp xtm-record.service)\" +%s)))"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim().length === 0) return;
+                root.setRecording(true);
+                root.recordingSeconds = parseInt(text, 10);
+            }
+        }
+    }
 
     Process {
         id: nightLightCheckProc

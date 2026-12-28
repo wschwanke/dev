@@ -10,6 +10,13 @@ ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
+HOST_DIR="$(host_dir)"
+if [[ -d "$HOST_DIR" ]]; then
+  log_info "Machine settings: ${HOST_DIR}"
+else
+  log_info "Machine settings: none for $(uname -n) (see hosts/README.md)"
+fi
+
 log_section "Hardware Detection"
 has_pci_vendor 0x8086 0x03 && log_info "GPU: Intel detected" || true
 has_pci_vendor 0x10de 0x03 && log_info "GPU: NVIDIA detected" || true
@@ -27,7 +34,8 @@ else
 fi
 
 log_section "Package Lists"
-for list in base.txt desktop.txt dev.txt aur.txt; do
+for list in "${ARCH_ROOT}"/packages/{base,desktop,dev,aur}.txt "${HOST_DIR}"/{packages,aur}.txt; do
+  [[ -f "$list" ]] || continue
   total=0
   missing=()
   while IFS= read -r pkg; do
@@ -35,7 +43,8 @@ for list in base.txt desktop.txt dev.txt aur.txt; do
     if ! pkg_installed "$pkg"; then
       missing+=("$pkg")
     fi
-  done < <(read_pkg_list "${ARCH_ROOT}/packages/${list}")
+  done < <(read_pkg_list "$list")
+  list="${list#"${ARCH_ROOT}/"}"
 
   if (( ${#missing[@]} == 0 )); then
     log_info "${list}: ${total}/${total} installed"
@@ -85,6 +94,24 @@ for svc in NetworkManager.service systemd-resolved.service bluetooth.service ufw
     log_warn "  [${state}] ${svc}"
   fi
 done
+
+log_section "Desktop Services"
+for svc in quickshell hypridle hyprpaper wl-clip-persist cliphist@text cliphist@image udiskie; do
+  if systemctl --user is-active --quiet "${svc}.service"; then
+    log_info "  [running] ${svc}"
+  else
+    log_warn "  [not running] ${svc} (journalctl --user -u ${svc})"
+  fi
+done
+
+log_section "System Configuration"
+if root_is_btrfs; then
+  if [[ -f /etc/snapper/configs/root ]] && pkg_installed snap-pac; then
+    log_info "  [configured] Btrfs snapshots around package updates (undo: xtm-rollback)"
+  else
+    log_warn "  [missing] Btrfs snapshots (./install.sh --only=snapshots)"
+  fi
+fi
 
 if [[ -f /etc/systemd/zram-generator.conf ]]; then
   log_info "  [configured] /etc/systemd/zram-generator.conf"

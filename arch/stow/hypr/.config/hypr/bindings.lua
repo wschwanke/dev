@@ -1,4 +1,5 @@
--- Keybindings (keep drawers/ShortcutSheet.qml in sync)
+-- Keybindings. The shortcut sheet (Super+Shift+/) is built from the descriptions here, written
+-- as "Group: Label". Binds that share a description become one row; ones without are left out.
 
 local mod = "SUPER"
 local terminal = "uwsm app -- ghostty"
@@ -12,7 +13,11 @@ local function run(keys, description, cmd, opts)
 end
 
 local function shell(keys, description, call)
-  run(keys, description .. " (Quickshell)", "qs ipc call " .. call)
+  run(keys, "Hollow Shell: " .. description, "qs ipc call " .. call)
+end
+
+local function app(keys, description, cmd)
+  run(keys, "Windows & Apps: " .. description, cmd)
 end
 
 -- Quickshell surfaces
@@ -22,53 +27,65 @@ shell(mod .. " + SHIFT + N", "Notifications", "shell toggleNotifications")
 shell(mod .. " + SHIFT + V", "Clipboard history", "shell toggleClipboard")
 shell(mod .. " + W", "Wallpaper picker", "shell toggleWallpaper")
 shell(mod .. " + Tab", "Workspace overview", "shell toggleOverview")
-shell(mod .. " + SHIFT + S", "Screenshot capture bar", "shell toggleCapture")
-shell(mod .. " + SHIFT + slash", "Shortcut cheat sheet", "shell toggleShortcuts")
+shell(mod .. " + SHIFT + S", "Capture bar", "shell toggleCapture")
+shell(mod .. " + SHIFT + slash", "Shortcut sheet", "shell toggleShortcuts")
 shell(mod .. " + Escape", "Session menu", "shell toggleSession")
 
 -- Core applications
-run(mod .. " + Return", "Terminal", terminal)
-run(mod .. " + F", "File browser (Yazi)", terminal .. " -e yazi")
-run(mod .. " + B", "Browser (Helium)", browser)
-run(mod .. " + SHIFT + B", "Browser (Zen)", browser_alt)
-run(mod .. " + N", "Editor (Neovim)", terminal .. " -e nvim")
-run(mod .. " + T", "System monitor (btop)", terminal .. " -e btop")
-run(mod .. " + slash", "1Password", "uwsm app -- 1password")
-run(mod .. " + CTRL + L", "Lock screen", "pidof hyprlock || hyprlock")
+app(mod .. " + Return", "Terminal", terminal)
+app(mod .. " + F", "Files (Yazi)", terminal .. " -e yazi")
+app(mod .. " + B", "Browser (Helium)", browser)
+app(mod .. " + SHIFT + B", "Browser (Zen)", browser_alt)
+app(mod .. " + N", "Editor (Neovim)", terminal .. " -e nvim")
+app(mod .. " + T", "System monitor", terminal .. " -e btop")
+app(mod .. " + slash", "1Password", "uwsm app -- 1password")
+run(mod .. " + CTRL + L", "Hollow Shell: Lock screen", "pidof hyprlock || hyprlock")
 
 -- Screenshots & color picker
-run("Print", "Screenshot region to clipboard", 'grim -g "$(slurp)" - | wl-copy')
-run("SHIFT + Print", "Screenshot full screen to clipboard", "grim - | wl-copy")
-run(mod .. " + SHIFT + C", "Color picker", "hyprpicker -a")
+run("Print", "Capture: Copy region", 'grim -g "$(slurp)" - | wl-copy')
+run("SHIFT + Print", "Capture: Copy full screen", "grim - | wl-copy")
+run(mod .. " + SHIFT + C", "Capture: Color picker", "hyprpicker -a")
 
 -- Window management
-hl.bind(mod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
-hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
+hl.bind(mod .. " + Q", hl.dsp.window.close(), { description = "Windows & Apps: Close window" })
+hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Windows & Apps: Toggle floating" })
 hl.bind(
   mod .. " + F11",
   hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }),
-  { description = "Fullscreen" }
+  { description = "Windows & Apps: Fullscreen" }
 )
-hl.bind(mod .. " + CTRL + J", hl.dsp.layout("togglesplit"), { description = "Toggle split direction" })
+hl.bind(mod .. " + CTRL + J", hl.dsp.layout("togglesplit"), { description = "Windows & Apps: Toggle split" })
 
 -- Focus (vim + arrow keys) and move windows (vim keys)
-local directions = { H = "left", J = "down", K = "up", L = "right" }
-for key, direction in pairs(directions) do
-  hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = direction }))
+for _, bind in ipairs({ { "H", "left" }, { "J", "down" }, { "K", "up" }, { "L", "right" } }) do
+  local key, direction = bind[1], bind[2]
+  hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = direction }), { description = "Workspaces & Focus: Move focus" })
   hl.bind(mod .. " + " .. direction, hl.dsp.focus({ direction = direction }))
-  hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = direction }))
+  hl.bind(
+    mod .. " + SHIFT + " .. key,
+    hl.dsp.window.move({ direction = direction }),
+    { description = "Workspaces & Focus: Move window" }
+  )
 end
 
 -- Workspaces 1..10 (10 is on the 0 key)
 for ws = 1, 10 do
   local key = ws % 10
-  hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = ws }))
-  hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = ws }))
+  hl.bind(
+    mod .. " + " .. key,
+    hl.dsp.focus({ workspace = ws }),
+    { description = "Workspaces & Focus: Switch workspace" }
+  )
+  hl.bind(
+    mod .. " + SHIFT + " .. key,
+    hl.dsp.window.move({ workspace = ws }),
+    { description = "Workspaces & Focus: Send to workspace" }
+  )
 end
 
 -- Mouse bindings
-hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Workspaces & Focus: Drag window" })
+hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Workspaces & Focus: Resize window" })
 
 -- Media & brightness keys (route through Quickshell OSD with direct fallback)
 local function media(key, cmd, repeating)

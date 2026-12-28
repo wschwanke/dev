@@ -3,8 +3,7 @@ set -euo pipefail
 
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
-# shellcheck source=../config.env
-source "${ARCH_ROOT}/config.env"
+load_config
 
 PACMAN_CONF="/etc/pacman.conf"
 

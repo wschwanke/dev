@@ -237,7 +237,7 @@ HollowDrawer {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     ShellState.closeAll();
-                    ShellState.runDetached("uwsm app -- ghostty -e btop >/dev/null 2>&1 &");
+                    ShellState.launch(["ghostty", "-e", "btop"]);
                 }
             }
         }

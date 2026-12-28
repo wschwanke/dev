@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Update everything: Arch and AUR packages, mise runtimes, Rust, and firmware, then run xtm-doctor.
+# On Btrfs, snapper records the system before and after the package update (undo: xtm-rollback).
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
+
+# shellcheck source=../lib/common.sh
+source "${ARCH_ROOT}/lib/common.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: xtm-update [--odin]
+
+  --odin    Also pull and rebuild Odin and OLS
+EOF
+}
+
+WITH_ODIN=false
+for arg in "$@"; do
+  case "$arg" in
+    --odin) WITH_ODIN=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 1 ;;
+  esac
+done
+
+require_non_root
+
+update_firmware() {
+  # fwupdmgr exits with 2 when there is nothing to do.
+  local status=0
+  sudo fwupdmgr refresh || status=$?
+  (( status == 0 || status == 2 )) || return "$status"
+  status=0
+  sudo fwupdmgr update || status=$?
+  (( status == 0 || status == 2 ))
+}
+
+FAILED=()
+step() {
+  local name="$1"
+  shift
+  log_section "$name"
+  "$@" || FAILED+=("$name")
+}
+
+if root_is_btrfs && ! pkg_installed snap-pac; then
+  log_warn "No snapshot will be taken; run: ${ARCH_ROOT}/install.sh --only=snapshots"
+fi
+
+log_section "Arch and AUR packages"
+paru -Syu # a failed or cancelled package update stops here
+
+command -v mise &>/dev/null && step "mise runtimes" mise upgrade
+command -v rustup &>/dev/null && step "Rust toolchain" rustup update
+[[ "$WITH_ODIN" == "true" ]] && step "Odin and OLS" "${ARCH_ROOT}/bin/xtm-update-odin"
+command -v fwupdmgr &>/dev/null && step "Firmware" update_firmware
+
+step "Health check" "${ARCH_ROOT}/bin/xtm-doctor"
+
+mapfile -t PACNEW < <(pacdiff --output 2>/dev/null)
+if (( ${#PACNEW[@]} > 0 )); then
+  log_section "Config files to merge (run: sudo DIFFPROG='nvim -d' pacdiff)"
+  printf '  %s\n' "${PACNEW[@]}"
+fi
+
+if ! pacman -Qqo "/usr/lib/modules/$(uname -r)/vmlinuz" &>/dev/null; then
+  log_warn "The kernel was updated; reboot to use it."
+fi
+
+if (( ${#FAILED[@]} > 0 )); then
+  log_error "Failed: $(IFS=,; echo "${FAILED[*]}")"
+  exit 1
+fi
+log_info "Everything is up to date."

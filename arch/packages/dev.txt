@@ -4,7 +4,6 @@ tree-sitter-cli
 lua51
 luarocks
 lazygit
-tmux
 
 # Runtimes & Toolchains
 mise

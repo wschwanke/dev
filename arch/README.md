@@ -24,9 +24,37 @@ Useful flags:
 ./install.sh --list               # List ordered setup modules
 ./install.sh --only=hardware,stow # Run specific modules
 ./install.sh --skip=odin          # Skip long source builds
+./install.sh --from=services      # Resume at a module after a failure
 ```
 
+A broken AUR package, or a failure in `odin`, `runtimes`, `webapps` or `snapshots`, doesn't stop the install; it's listed at the end with the command to retry it. Any other failure stops and prints the `--from` command to resume.
+
 Review [config.env](config.env) to tweak defaults (`DEFAULT_THEME`, `ENABLE_AUTOLOGIN`, `NVIM_CONFIG_REPO`, git identity).
+
+## Per-Machine Settings
+
+`hosts/<hostname>/` holds monitor layouts, extra packages, and config overrides for one machine. See [hosts/README.md](hosts/README.md).
+
+## Updates & Rollback
+
+```bash
+xtm-update            # Arch, AUR, mise, Rust, and firmware updates, then xtm-doctor
+xtm-rollback          # List snapshots
+xtm-rollback 42       # Put system files back to snapshot 42, then reboot
+```
+
+With a Btrfs root, `modules/92-snapshots.sh` sets up snapper to record the system before and after every pacman or paru run. `/home` must be its own subvolume (the Arch installer's default), and is never rolled back.
+
+## Testing
+
+```bash
+test/check.sh             # Seconds: scripts, package names, themes, Hyprland config, systemd units
+test/container.sh         # Real install in a throwaway container (no boot or desktop)
+test/vm.sh install        # Real install in a VM with LUKS + Btrfs, then reboot into the desktop and check it
+test/vm.sh                # Other VM commands: start, ssh, screenshot, stop, clean
+```
+
+The container and VM tests need only rootless podman (and `/dev/kvm` for the VM). The VM keeps its disks in `~/.cache/xtm-arch-vm`; `test/vm.sh clean` deletes them. GitHub Actions runs `test/check.sh` on every push that touches `arch/`.
 
 ## Shared Color Theme Engine
 
@@ -50,22 +78,25 @@ xtm-theme-apply --reload          # Re-render after editing current.json
 - **GTK 3/4 & CSS** (`~/.config/theme/generated/colors.css` + `gtk-3.0`/`gtk-4.0` imports)
 - **Starship** (`~/.config/starship.toml`)
 - **Yazi** (`~/.config/yazi/theme.toml`)
+- **btop** (`~/.config/btop/themes/xtm.theme`) and **lazygit** (`~/.config/theme/generated/lazygit.yml`)
 - **Neovim** (`lua/config/settings.lua` reads `nvimTheme` & `mode` from `current.json`, plus `~/.config/theme/generated/nvim-palette.lua`)
 
 ## Hyprland Config
 
 Hyprland 0.57+ only reads Lua, so `stow/hypr` holds `hyprland.lua` plus one module per topic. `modules/20-hardware.sh` writes GPU variables to `~/.config/hypr/hardware.lua`. Check edits with `hyprland --verify-config`. hyprlock, hypridle and hyprpaper still use `.conf` files.
 
+Quickshell, hypridle, hyprpaper, udiskie and the clipboard helpers run as systemd user services (`stow/systemd`), so they restart after a crash. `hypr/autostart.lua` starts them together through `xtm-desktop.target`. See their logs with `journalctl --user -u quickshell`.
+
 ## Hollow Quickshell Highlights & Keybindings
 
 - `Super + Space` — Launcher (`= math`, `> shell cmd`, `? web search`, or apps)
 - `Super + Tab` — Workspace overview & window switcher
 - `Super + Shift + V` — Clipboard history (`cliphist`)
-- `Super + Shift + S` — Screenshot capture bar (Region / Full screen / 3s delay)
+- `Super + Shift + S` — Screenshot and screen recording bar (Region / Full screen / 3s delay / Sound). Recordings go to `~/Videos/Recordings`; click the red timer in the top bar to stop.
 - `Super + W` — Wallpaper picker
 - `Super + ,` — Settings (Appearance, Network, Sound, Bluetooth, Power, Display, Notifications, Keyboard, Date & time)
 - `Super + Shift + N` — Notification center
-- `Super + Shift + /` — Shortcut cheat sheet
+- `Super + Shift + /` — Shortcut cheat sheet, built from the live Hyprland binds
 - `Super + Ctrl + L` — Lock screen
 - `Super + Esc` — Session menu (Lock, Suspend, Log out, Reboot, Shut down)
 - Built-in Hollow **Polkit** authentication prompt, **Focus Timer + To-Do** drawer, **System Monitor**, **Calendar + MPRIS media player**, and bottom **Volume/Brightness OSD**.
@@ -89,6 +120,8 @@ xtm-update-odin
 All helper scripts in `bin/xtm-*` are symlinked into `~/.local/bin/`:
 
 - `xtm-theme-apply` — switch themes or re-render templates from `~/.config/theme/current.json`
+- `xtm-update` / `xtm-rollback` — update everything, or undo an update
+- `xtm-record region|screen [--audio] | stop` — screen recording
 - `xtm-doctor` — read-only hardware, package, Stow, and service check
 - `xtm-update-odin` — pull & rebuild Odin, OLS, and `odinfmt` from GitHub
 - `xtm-webapp-install <id> "<Name>" "<URL>" "[icon-url]"` — add isolated Helium PWAs (Teams Werx, Teams HillCountry Devs, and WhatsApp are created by `modules/80-webapps.sh`)
