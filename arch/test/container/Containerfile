@@ -1,0 +1,7 @@
+FROM docker.io/archlinux/archlinux:base-devel
+RUN pacman -Syu --noconfirm --needed git \
+    && useradd -m -G wheel tester \
+    && echo 'tester ALL=(ALL:ALL) NOPASSWD: ALL' >/etc/sudoers.d/10-test
+USER tester
+ENV USER=tester
+WORKDIR /home/tester
