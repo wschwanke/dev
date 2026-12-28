@@ -16,7 +16,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-frame-left"
-        exclusionMode: ExclusionMode.Normal
+        exclusionMode: ExclusionMode.Auto
         anchors { left: true; top: true; bottom: true }
         implicitWidth: Theme.frameWidth
         color: Theme.bgDim
@@ -28,7 +28,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-frame-right"
-        exclusionMode: ExclusionMode.Normal
+        exclusionMode: ExclusionMode.Auto
         anchors { right: true; top: true; bottom: true }
         implicitWidth: Theme.frameWidth
         color: Theme.bgDim
@@ -40,7 +40,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-frame-bottom"
-        exclusionMode: ExclusionMode.Normal
+        exclusionMode: ExclusionMode.Auto
         anchors { left: true; right: true; bottom: true }
         implicitHeight: Theme.frameWidth
         color: Theme.bgDim
@@ -52,7 +52,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-corner-tl"
-        exclusionMode: ExclusionMode.Ignore
+        exclusionMode: ExclusionMode.Normal
         anchors { left: true; top: true }
         implicitWidth: Theme.radiusLg
         implicitHeight: Theme.radiusLg
@@ -66,7 +66,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-corner-tr"
-        exclusionMode: ExclusionMode.Ignore
+        exclusionMode: ExclusionMode.Normal
         anchors { right: true; top: true }
         implicitWidth: Theme.radiusLg
         implicitHeight: Theme.radiusLg
@@ -80,7 +80,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-corner-bl"
-        exclusionMode: ExclusionMode.Ignore
+        exclusionMode: ExclusionMode.Normal
         anchors { left: true; bottom: true }
         implicitWidth: Theme.radiusLg
         implicitHeight: Theme.radiusLg
@@ -94,7 +94,7 @@ Scope {
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "hollow-corner-br"
-        exclusionMode: ExclusionMode.Ignore
+        exclusionMode: ExclusionMode.Normal
         anchors { right: true; bottom: true }
         implicitWidth: Theme.radiusLg
         implicitHeight: Theme.radiusLg

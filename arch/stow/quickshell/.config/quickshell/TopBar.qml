@@ -17,7 +17,7 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hollow-topbar"
-    exclusionMode: ExclusionMode.Normal
+    exclusionMode: ExclusionMode.Auto
 
     anchors {
         top: true
@@ -116,6 +116,29 @@ PanelWindow {
         Row {
             anchors.centerIn: parent
             spacing: 6
+
+            // Screen recording badge (click to stop)
+            BarButton {
+                visible: ShellState.recording
+                onClicked: ShellState.stopRecording()
+
+                Row {
+                    spacing: 5
+                    Text {
+                        text: "󰑊"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: Theme.red
+                    }
+                    Text {
+                        text: ShellState.recordingDisplay
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: Theme.red
+                    }
+                }
+            }
 
             // Active Focus Timer badge (Board 09: shows in bar while running)
             BarButton {
