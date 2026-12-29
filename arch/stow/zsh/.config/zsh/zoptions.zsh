@@ -1,6 +1,8 @@
 # Zsh options, completion, history, and keybindings (ported from omarchy-zsh)
 
-bindkey -e
+# Vi mode. KEYTIMEOUT is in 10ms units; the default (40) makes Esc lag.
+bindkey -v
+KEYTIMEOUT=5
 setopt COMBINING_CHARS
 
 # History
@@ -46,11 +48,21 @@ if [[ -z "${LS_COLORS:-}" ]] && (( $+commands[dircolors] )); then
 fi
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
-# Arrow keys: prefix-matching history search
-bindkey "^[[A" history-search-backward
-bindkey "^[[B" history-search-forward
-bindkey "^[[C" forward-char
-bindkey "^[[D" backward-char
-bindkey "^[[3~" delete-char
-bindkey "^[[H" beginning-of-line
-bindkey "^[[F" end-of-line
+# Navigation keys in both insert and normal mode.
+# Up/Down do prefix-matching history search.
+for keymap in viins vicmd; do
+  bindkey -M "$keymap" "^[[A" history-search-backward
+  bindkey -M "$keymap" "^[[B" history-search-forward
+  bindkey -M "$keymap" "^[[C" forward-char
+  bindkey -M "$keymap" "^[[D" backward-char
+  bindkey -M "$keymap" "^[[3~" delete-char
+  bindkey -M "$keymap" "^[[H" beginning-of-line
+  bindkey -M "$keymap" "^[[F" end-of-line
+done
+unset keymap
+
+# Let insert mode delete past where it was entered, like nvim's backspace=start
+bindkey -M viins "^?" backward-delete-char
+bindkey -M viins "^H" backward-delete-char
+bindkey -M viins "^W" backward-kill-word
+bindkey -M viins "^U" backward-kill-line
