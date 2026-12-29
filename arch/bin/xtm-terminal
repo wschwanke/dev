@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Open Herdr, or a Ghostty terminal when Herdr isn't installed.
+if command -v herdr-app &>/dev/null; then
+  exec uwsm app -- herdr-app
+fi
+exec uwsm app -- ghostty

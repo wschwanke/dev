@@ -97,7 +97,7 @@ Quickshell, hypridle, hyprpaper, udiskie and the clipboard helpers run as system
 - `Super + ,` — Settings (Appearance, Network, Sound, Bluetooth, Power, Display, Notifications, Keyboard, Date & time)
 - `Super + N` — Notification center
 - `Super + /` — Shortcut cheat sheet, built from the live Hyprland binds
-- `Super + Return` — Herdr; `Super + Alt + Return` opens a Ghostty terminal
+- `Super + Return` — Herdr, or a Ghostty terminal if Herdr isn't installed; `Super + Alt + Return` opens a Ghostty terminal
 - `Super + Shift + letter` — Open an app, on Omarchy's keys where it has one: `B` browser, `F` files, `T` system monitor, `/` 1Password, `D` Discord. `Super + Shift + Alt + B` opens Zen.
 - `Super + Ctrl + L` — Lock screen
 - `Super + Esc` — Session menu (Lock, Suspend, Log out, Reboot, Shut down)
@@ -123,6 +123,7 @@ All helper scripts in `bin/xtm-*` are symlinked into `~/.local/bin/`:
 
 - `xtm-theme-apply` — switch themes or re-render templates from `~/.config/theme/current.json`
 - `xtm-update` / `xtm-rollback` — update everything, or undo an update
+- `xtm-terminal` — open Herdr, or Ghostty if Herdr isn't installed
 - `xtm-record region|screen [--audio] | stop` — screen recording
 - `xtm-doctor` — read-only hardware, package, Stow, and service check
 - `xtm-update-odin` — pull & rebuild Odin, OLS, and `odinfmt` from GitHub

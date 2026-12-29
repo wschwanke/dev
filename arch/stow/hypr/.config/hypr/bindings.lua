@@ -46,7 +46,7 @@ shell(mod .. " + slash", "Shortcut sheet", "shell toggleShortcuts")
 shell(mod .. " + Escape", "Session menu", "shell toggleSession")
 
 -- Applications: Super+Shift+letter, on the same keys as Omarchy where it has the app.
-sole_app(mod .. " + Return", "Herdr", "herdr-app", "uwsm app -- herdr-app")
+sole_app(mod .. " + Return", "Herdr (or terminal)", "herdr-app", "xtm-terminal")
 app(mod .. " + ALT + Return", "Terminal (Ghostty)", terminal)
 app(mod .. " + SHIFT + Return", "Browser (Helium)", browser)
 app(mod .. " + SHIFT + B", "Browser (Helium)", browser)
