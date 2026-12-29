@@ -976,7 +976,7 @@ HollowDrawer {
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
-                            Text { text: "Open keyboard shortcut sheet (Super + Shift + /)"; font.family: Theme.fontSans; font.pixelSize: 13; color: Theme.fg; Layout.fillWidth: true }
+                            Text { text: "Open keyboard shortcut sheet (Super + /)"; font.family: Theme.fontSans; font.pixelSize: 13; color: Theme.fg; Layout.fillWidth: true }
                             Text { text: "󰅂"; font.family: Theme.fontMono; font.pixelSize: 14; color: Theme.fgMuted }
                         }
                         MouseArea {

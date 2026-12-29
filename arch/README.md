@@ -95,8 +95,10 @@ Quickshell, hypridle, hyprpaper, udiskie and the clipboard helpers run as system
 - `Super + Shift + S` — Screenshot and screen recording bar (Region / Full screen / 3s delay / Sound). Recordings go to `~/Videos/Recordings`; click the red timer in the top bar to stop.
 - `Super + W` — Wallpaper picker
 - `Super + ,` — Settings (Appearance, Network, Sound, Bluetooth, Power, Display, Notifications, Keyboard, Date & time)
-- `Super + Shift + N` — Notification center
-- `Super + Shift + /` — Shortcut cheat sheet, built from the live Hyprland binds
+- `Super + N` — Notification center
+- `Super + /` — Shortcut cheat sheet, built from the live Hyprland binds
+- `Super + Return` — Herdr; `Super + Alt + Return` opens a Ghostty terminal
+- `Super + Shift + letter` — Open an app, on Omarchy's keys where it has one: `B` browser, `F` files, `T` system monitor, `/` 1Password, `D` Discord. `Super + Shift + Alt + B` opens Zen.
 - `Super + Ctrl + L` — Lock screen
 - `Super + Esc` — Session menu (Lock, Suspend, Log out, Reboot, Shut down)
 - Built-in Hollow **Polkit** authentication prompt, **Focus Timer + To-Do** drawer, **System Monitor**, **Calendar + MPRIS media player**, and bottom **Volume/Brightness OSD**.
@@ -124,6 +126,6 @@ All helper scripts in `bin/xtm-*` are symlinked into `~/.local/bin/`:
 - `xtm-record region|screen [--audio] | stop` — screen recording
 - `xtm-doctor` — read-only hardware, package, Stow, and service check
 - `xtm-update-odin` — pull & rebuild Odin, OLS, and `odinfmt` from GitHub
-- `xtm-webapp-install <id> "<Name>" "<URL>" "[icon-url]"` — add isolated Helium PWAs (Teams Werx, Teams HillCountry Devs, and WhatsApp are created by `modules/80-webapps.sh`)
+- `xtm-webapp-install <id> "<Name>" "<URL>" "[icon-url]"` — add isolated Helium PWAs (Teams Werx, Teams HillCountry Devs, WhatsApp, and Claude are created by `modules/80-webapps.sh`)
 - `xtm-add-keys` — load `~/.ssh/{azure,github,digital-ocean}` into `ssh-agent`
 - `xtm-aoh-open [--staging]` — open Art of Hospitality local or staging URLs in Helium

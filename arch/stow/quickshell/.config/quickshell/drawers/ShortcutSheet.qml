@@ -4,7 +4,7 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow Keyboard Shortcut Cheat Sheet (Board 09, SUPER+Shift+/), read from Hyprland's live binds.
+// Hollow Keyboard Shortcut Cheat Sheet (Board 09, SUPER+/), read from Hyprland's live binds.
 HollowDrawer {
     id: root
 
