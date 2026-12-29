@@ -85,7 +85,7 @@ xtm-theme-apply --reload          # Re-render after editing current.json
 
 Hyprland 0.57+ only reads Lua, so `stow/hypr` holds `hyprland.lua` plus one module per topic. `modules/20-hardware.sh` writes GPU variables to `~/.config/hypr/hardware.lua`. Check edits with `hyprland --verify-config`. hyprlock, hypridle and hyprpaper still use `.conf` files.
 
-Quickshell, hypridle, hyprpaper, udiskie and the clipboard helpers run as systemd user services (`stow/systemd`), so they restart after a crash. `hypr/autostart.lua` starts them together through `xtm-desktop.target`. See their logs with `journalctl --user -u quickshell`.
+Quickshell, hypridle, hyprpaper, udiskie, the clipboard helpers and the power profile switcher run as systemd user services (`stow/systemd`), so they restart after a crash. `hypr/autostart.lua` starts them together through `xtm-desktop.target`. See their logs with `journalctl --user -u quickshell`.
 
 ## Hollow Quickshell Highlights & Keybindings
 
@@ -125,6 +125,7 @@ All helper scripts in `bin/xtm-*` are symlinked into `~/.local/bin/`:
 - `xtm-update` / `xtm-rollback` — update everything, or undo an update
 - `xtm-terminal` — open Herdr, or Ghostty if Herdr isn't installed
 - `xtm-record region|screen [--audio] | stop` — screen recording
+- `xtm-power-profile` — background service on laptops: performance when plugged in, power saver on battery
 - `xtm-doctor` — read-only hardware, package, Stow, and service check
 - `xtm-update-odin` — pull & rebuild Odin, OLS, and `odinfmt` from GitHub
 - `xtm-webapp-install <id> "<Name>" "<URL>" "[icon-url]"` — add isolated Helium PWAs (Teams Werx, Teams HillCountry Devs, WhatsApp, and Claude are created by `modules/80-webapps.sh`)

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Switch to performance when plugged in and power saver on battery.
+# Runs as xtm-power-profile.service. A profile picked by hand stays until the next plug or unplug.
+
+UPOWER=(org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower)
+PROFILES=(org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles)
+
+set_profile() {
+  busctl set-property "${PROFILES[@]}" ActiveProfile s "$1"
+}
+
+last=""
+# gdbus prints a line when it starts watching, then one per change.
+while IFS= read -r _; do
+  on_battery="$(busctl get-property "${UPOWER[@]}" OnBattery)"
+  [[ "$on_battery" != "$last" ]] || continue
+  if [[ "$on_battery" == "b true" ]]; then
+    set_profile power-saver
+  else
+    # Some hardware has no performance profile.
+    set_profile performance || set_profile balanced
+  fi
+  last="$on_battery"
+done < <(gdbus monitor --system --dest "${UPOWER[0]}" --object-path "${UPOWER[1]}")

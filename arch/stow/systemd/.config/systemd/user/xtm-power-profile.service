@@ -1,0 +1,11 @@
+[Unit]
+Description=Switch power profile when plugged in or unplugged
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExistsGlob=/sys/class/power_supply/BAT*
+
+[Service]
+ExecStart=%h/.local/bin/xtm-power-profile
+Restart=always
+RestartSec=5
+Slice=background.slice

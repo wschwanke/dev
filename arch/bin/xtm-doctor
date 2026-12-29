@@ -96,7 +96,11 @@ for svc in NetworkManager.service systemd-resolved.service bluetooth.service ufw
 done
 
 log_section "Desktop Services"
-for svc in quickshell hypridle hyprpaper wl-clip-persist cliphist@text cliphist@image udiskie; do
+desktop_services=(quickshell hypridle hyprpaper wl-clip-persist cliphist@text cliphist@image udiskie)
+if has_battery; then
+  desktop_services+=(xtm-power-profile)
+fi
+for svc in "${desktop_services[@]}"; do
   if systemctl --user is-active --quiet "${svc}.service"; then
     log_info "  [running] ${svc}"
   else
