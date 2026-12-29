@@ -720,7 +720,7 @@ HollowDrawer {
 
                         Repeater {
                             model: [
-                                { label: "Power saver", desc: "Maximize battery life", profile: PowerProfile.PowerSaver },
+                                { label: "Power saver", desc: "Reduce power usage", profile: PowerProfile.PowerSaver },
                                 { label: "Balanced", desc: "Standard performance and power usage", profile: PowerProfile.Balanced },
                                 { label: "Performance", desc: "High CPU/GPU boost", profile: PowerProfile.Performance }
                             ]

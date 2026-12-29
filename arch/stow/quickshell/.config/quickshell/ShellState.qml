@@ -176,7 +176,7 @@ Singleton {
         const clamped = Math.max(0.05, Math.min(1.0, val));
         brightness = clamped;
         const pct = Math.round(clamped * 100);
-        brightnessSetProc.command = ["brightnessctl", "set", pct + "%"];
+        brightnessSetProc.command = ["brightnessctl", "-c", "backlight", "set", pct + "%"];
         brightnessSetProc.running = true;
         showOsd("󰃠", "Brightness", clamped);
     }
@@ -462,7 +462,7 @@ Singleton {
 
     Process {
         id: brightnessReadProc
-        command: ["sh", "-c", "cur=$(brightnessctl g 2>/dev/null) && max=$(brightnessctl m 2>/dev/null) && echo \"$cur $max\" || echo ''"]
+        command: ["sh", "-c", "cur=$(brightnessctl -c backlight g 2>/dev/null) && max=$(brightnessctl -c backlight m 2>/dev/null) && echo \"$cur $max\" || echo ''"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.trim().split(/\s+/);

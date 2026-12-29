@@ -112,5 +112,5 @@ media("XF86AudioRaiseVolume", "qs ipc call shell volumeUp || wpctl set-volume -l
 media("XF86AudioLowerVolume", "qs ipc call shell volumeDown || wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", true)
 media("XF86AudioMute", "qs ipc call shell volumeMute || wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", false)
 media("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", false)
-media("XF86MonBrightnessUp", "qs ipc call shell brightnessUp || brightnessctl set 5%+", true)
-media("XF86MonBrightnessDown", "qs ipc call shell brightnessDown || brightnessctl set 5%-", true)
+media("XF86MonBrightnessUp", "qs ipc call shell brightnessUp || brightnessctl -c backlight set 5%+", true)
+media("XF86MonBrightnessDown", "qs ipc call shell brightnessDown || brightnessctl -c backlight set 5%-", true)
