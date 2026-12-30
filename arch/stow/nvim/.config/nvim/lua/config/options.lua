@@ -67,16 +67,13 @@ opt.termguicolors = true
 opt.timeoutlen = vim.g.vscode and 800 or 200
 opt.undofile = true
 opt.undolevels = 10000
-local undodir = vim.fn.expand('~/.vim/undodir')
-vim.fn.mkdir(undodir, 'p') -- Neovim doesn't auto-create custom undodirs
-opt.undodir = undodir
-opt.undofile = true
-opt.updatetime = 100 -- Save swap file and trigger CursorHold
-opt.virtualedit = "block" -- Allow cursor to move where there is no text in visual block mode
-opt.wildmode = "longest:full,full" -- Command-line completion mode
-opt.winminwidth = 5 -- Minimum window width
-opt.wrap = false -- Disable line wrap
-opt.colorcolumn = "100" -- Show vertical line at column 100
+opt.undodir = vim.fn.expand('~/.vim/undodir')
+opt.updatetime = 100
+opt.virtualedit = "block"
+opt.wildmode = "longest:full,full"
+opt.winminwidth = 5
+opt.wrap = false
+opt.colorcolumn = "100"
 
 vim.g.markdown_recommended_style = 0
 

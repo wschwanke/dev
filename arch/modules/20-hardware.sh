@@ -58,8 +58,7 @@ fi
 
 nvidia_has_gsp() {
   # Turing (GTX 16xx / RTX 20xx) and newer support nvidia-open (GSP firmware).
-  # Inspect PCI device IDs for vendor 0x10de, class 0x03*.
-  # Device IDs >= 0x1e00 (except older 0x1dxx Pascal MX) are Turing+.
+  local first_gsp_device_id=0x1e00
   local dev vendor class dev_id id_num
   for dev in /sys/bus/pci/devices/*; do
     [[ -r "$dev/vendor" && -r "$dev/class" && -r "$dev/device" ]] || continue
@@ -68,7 +67,7 @@ nvidia_has_gsp() {
     [[ "${vendor,,}" == "0x10de" && "${class,,}" == 0x03* ]] || continue
     dev_id=$(<"$dev/device")
     id_num=$(( dev_id ))
-    if (( id_num >= 0x1e00 )); then
+    if (( id_num >= first_gsp_device_id )); then
       return 0
     fi
   done
