@@ -18,6 +18,7 @@ local function app(keys, description, cmd)
 end
 
 local function sole_app(keys, description, class, cmd)
+  class = class:lower()
   hl.bind(keys, function()
     for _, window in ipairs(hl.get_windows()) do
       if window.class:lower():find(class, 1, true) then

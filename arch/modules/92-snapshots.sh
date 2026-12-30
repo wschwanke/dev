@@ -26,7 +26,10 @@ fi
 
 sudo systemctl enable snapper-cleanup.timer
 
-# Installed last so its pacman hooks only run once the config exists.
+if ! sudo test -f /etc/snapper/configs/root; then
+  log_error "The snapper config for / is missing, so snap-pac was not installed."
+  exit 1
+fi
 pacman_install snap-pac
 
 log_info "Snapshots enabled for pacman and paru."
