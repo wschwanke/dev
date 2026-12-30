@@ -45,6 +45,7 @@ fontconfig
 ttf-sourcecodepro-nerd
 ttf-jetbrains-mono-nerd
 ttf-cascadia-mono-nerd
+ttf-nerd-fonts-symbols-mono
 noto-fonts
 noto-fonts-emoji
 noto-fonts-cjk

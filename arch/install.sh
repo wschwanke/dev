@@ -21,6 +21,7 @@ MODULES=(
   "90-services"
   "92-snapshots"
   "95-stow"
+  "96-doom"
 )
 
 OPTIONAL_MODULES=(
@@ -28,6 +29,7 @@ OPTIONAL_MODULES=(
   "50-runtimes"
   "80-webapps"
   "92-snapshots"
+  "96-doom"
 )
 
 usage() {

@@ -1,5 +1,6 @@
 # Editors, compilers, runtimes, containers, cloud/git CLIs (Arch official repos)
 neovim
+emacs
 tree-sitter-cli
 lua51
 luarocks

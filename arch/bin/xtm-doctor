@@ -71,6 +71,7 @@ for target in \
   "${HOME}/.config/quickshell/shell.qml" \
   "${HOME}/.config/ghostty/config" \
   "${HOME}/.config/nvim/init.lua" \
+  "${HOME}/.config/doom/config.el" \
   "${HOME}/.zshrc"; do
   if [[ -L "$target" ]]; then
     log_info "  [stowed] ${target} -> $(readlink "$target")"
