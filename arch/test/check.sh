@@ -73,7 +73,10 @@ EOF
   done
 }
 
-# Load the config the way a fresh install has it, once per host folder.
+nvim_themes() {
+  nvim --clean -l test/nvim-themes.lua themes/*.json
+}
+
 hyprland_config() {
   local host status _
   for host in none hosts/*/; do
@@ -109,6 +112,7 @@ check "module list matches modules/" bash module_list
 check "Arch package names" pacman repo_packages
 check "AUR package names" jq aur_packages
 check "themes" python3 themes
+check "Neovim theme for each preset" nvim nvim_themes
 check "Hyprland config" Hyprland hyprland_config
 check "systemd units" systemd-analyze units
 
