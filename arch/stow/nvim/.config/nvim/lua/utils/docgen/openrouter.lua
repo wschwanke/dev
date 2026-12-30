@@ -72,8 +72,7 @@ local function parse_response(res, timeout_ms)
 end
 
 local function request(opts, cb)
-  local key = M.api_key()
-  if not key then
+  if not M.api_key() then
     vim.schedule(function()
       cb("OPENROUTER_API_KEY is not set (export it in your shell, then restart Neovim)")
     end)
@@ -87,8 +86,10 @@ local function request(opts, cb)
     "-X",
     opts.method,
     M.API .. opts.path,
-    "-H",
-    "Authorization: Bearer " .. key,
+    "--variable",
+    "%OPENROUTER_API_KEY",
+    "--expand-header",
+    "Authorization: Bearer {{OPENROUTER_API_KEY}}",
     "-H",
     "Content-Type: application/json",
     "-H",
