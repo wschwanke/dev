@@ -82,4 +82,3 @@ arch/test/check.sh
 - Runs `Hyprland --verify-config` on the shared config and every host folder.
 - On a running install of this setup: `hyprctl reload && hyprctl configerrors`
 - New files need `cd arch && ./install.sh --only=stow`. Edits to existing files are live.
-- Update the key list in `arch/README.md` when a binding changes.

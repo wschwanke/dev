@@ -126,4 +126,3 @@ quickshell -p arch/stow/quickshell/.config/quickshell
 - The preview needs a running Hyprland session and shows a second bar if a shell is already running.
 - New files reach `~/.config` only after `cd arch && ./install.sh --only=stow`. Edits to existing files are live.
 - Logs: `journalctl --user -u quickshell`
-- Update the drawer or key list in `arch/README.md`.

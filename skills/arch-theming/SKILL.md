@@ -58,7 +58,6 @@ An existing `current.json` lacks the new token, so `--reload` fails with `Unknow
 2. Add it to `outputs` in `xtm-theme-apply`. A template missing from `outputs` is never rendered.
 3. Write to `gen_dir` and include that file from the app's stowed config. Write straight to the app's config path only if it can't include files.
 4. If the app can reload its config, add that to `reload_running_apps`.
-5. Add the app to the list in `arch/README.md`.
 
 | Placeholder | Gives |
 |---|---|
