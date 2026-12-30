@@ -69,6 +69,7 @@ HollowDrawer {
         anchors.right: parent.right
         spacing: Theme.space4
 
+        // --- Focus Timer section ---------------------------------------------
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space2
@@ -155,6 +156,7 @@ HollowDrawer {
                 }
             }
 
+            // Quick duration presets (5 / 15 / 25 min)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.space2
@@ -189,6 +191,7 @@ HollowDrawer {
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
 
+        // --- To-Do checklist section -----------------------------------------
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space2
@@ -217,6 +220,7 @@ HollowDrawer {
                 }
             }
 
+            // Add task input
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 34
@@ -253,6 +257,7 @@ HollowDrawer {
                 }
             }
 
+            // Checklist items
             Repeater {
                 model: root.todos
                 delegate: Rectangle {

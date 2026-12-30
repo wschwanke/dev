@@ -4,6 +4,7 @@ set -euo pipefail
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
+# --- Rustup ------------------------------------------------------------------
 if command -v rustup &>/dev/null; then
   log_info "Configuring rustup stable toolchain + components..."
   rustup default stable
@@ -12,6 +13,7 @@ else
   log_warn "rustup not found; skipping Rust setup."
 fi
 
+# --- Mise (Node, pnpm, Python, .NET, etc.) -----------------------------------
 if command -v mise &>/dev/null; then
   log_info "Installing global mise runtimes..."
   if [[ ! -e "${HOME}/.config/mise/config.toml" ]]; then
@@ -23,6 +25,7 @@ else
   log_warn "mise not found; skipping mise runtime installation."
 fi
 
+# --- Rootless Podman subuid / subgid -----------------------------------------
 if command -v podman &>/dev/null; then
   if ! grep -q "^${USER}:" /etc/subuid 2>/dev/null; then
     log_info "Configuring subuid/subgid ranges for rootless podman (${USER})..."

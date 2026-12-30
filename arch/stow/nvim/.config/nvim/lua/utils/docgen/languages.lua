@@ -26,10 +26,16 @@ local NO_NARRATION = "Write only sentences that stay true if the body were reimp
 
 local PARAM_RULE = "In parameter descriptions, say what the value means or constrains; never merely restate the name or type."
 
+---@param node TSNode
+---@param name string
+---@return TSNode?
 local function field(node, name)
   return node:field(name)[1]
 end
 
+---@param node TSNode
+---@param t string
+---@return TSNode?
 local function child_of_type(node, t)
   for child in node:iter_children() do
     if child:type() == t then
@@ -105,6 +111,10 @@ local function extract_block(lines, open, close)
   end
   return nil
 end
+
+-- ---------------------------------------------------------------------------
+-- JavaScript / TypeScript (shared ecma grammar shapes)
+-- ---------------------------------------------------------------------------
 
 local JS_FN = set_of({
   "function_declaration",
@@ -249,6 +259,10 @@ local typescript = vim.tbl_extend("force", javascript, {
     "Do not repeat the function signature or the code.",
   }, " "),
 })
+
+-- ---------------------------------------------------------------------------
+-- Elixir
+-- ---------------------------------------------------------------------------
 
 local EX_DEF = set_of({ "def", "defp", "defmacro", "defmacrop", "defguard", "defguardp", "defdelegate" })
 local EX_MODULE = set_of({ "defmodule", "defprotocol", "defimpl" })
@@ -468,6 +482,10 @@ local elixir = {
   end,
 }
 
+-- ---------------------------------------------------------------------------
+-- Odin
+-- ---------------------------------------------------------------------------
+
 local ODIN_COMMENT = set_of({ "comment", "block_comment" })
 
 local ODIN_DECL = set_of({ "procedure_declaration", "struct_declaration", "enum_declaration", "union_declaration" })
@@ -544,6 +562,10 @@ local odin = {
     "Content lines inside the block are not indented. Do not repeat the code.",
   }, " "),
 }
+
+-- ---------------------------------------------------------------------------
+-- Lua
+-- ---------------------------------------------------------------------------
 
 local function lua_is_function(node)
   local t = node:type()
@@ -636,6 +658,10 @@ local lua = {
     "Do not repeat the code.",
   }, " "),
 }
+
+-- ---------------------------------------------------------------------------
+-- Generic fallback: nvim-treesitter-textobjects' @function.outer + 'commentstring'
+-- ---------------------------------------------------------------------------
 
 ---@param bufnr integer
 ---@return docgen.LangSpec?, string?

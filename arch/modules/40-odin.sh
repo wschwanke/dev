@@ -10,6 +10,7 @@ mkdir -p "$BIN_DIR" "$(dirname "$ODIN_DIR")" "$(dirname "$OLS_DIR")"
 
 pacman_install git clang make
 
+# --- Clone / Update Odin first so we can inspect supported LLVM versions -----
 if [[ -d "${ODIN_DIR}/.git" ]]; then
   log_info "Updating Odin repository in ${ODIN_DIR}..."
   git -C "$ODIN_DIR" fetch --tags --prune
@@ -39,6 +40,7 @@ resolve_odin_llvm_config() {
     supported_majors=(22 21 20 19 18)
   fi
 
+  # 1. Check if default /usr/bin/llvm-config already matches a supported major
   if command -v llvm-config &>/dev/null; then
     local sys_major
     sys_major="$(llvm-config --version | cut -d. -f1)"
@@ -51,6 +53,7 @@ resolve_odin_llvm_config() {
     done
   fi
 
+  # 2. Check already-installed versioned Arch LLVM toolchains (/usr/lib/llvmXX/bin/llvm-config)
   local m
   for m in "${supported_majors[@]}"; do
     if [[ -x "/usr/lib/llvm${m}/bin/llvm-config" ]]; then
@@ -63,6 +66,7 @@ resolve_odin_llvm_config() {
     fi
   done
 
+  # 3. Install the highest supported versioned llvmXX available in Arch repos
   for m in "${supported_majors[@]}"; do
     if pacman -Si "llvm${m}" &>/dev/null; then
       log_info "Installing compatible Arch LLVM toolchain: llvm${m} llvm${m}-libs" >&2
@@ -78,6 +82,7 @@ resolve_odin_llvm_config() {
     fi
   done
 
+  # 4. Fallback to system llvm
   pacman_install llvm llvm-libs >&2
   command -v llvm-config
 }
@@ -99,6 +104,7 @@ ln -sfn "${ODIN_DIR}/odin" "${BIN_DIR}/odin"
 export PATH="${BIN_DIR}:${PATH}"
 log_info "Built Odin: $("${BIN_DIR}/odin" version)"
 
+# --- Clone / Update OLS (+ odinfmt) ------------------------------------------
 if [[ -d "${OLS_DIR}/.git" ]]; then
   log_info "Updating OLS repository in ${OLS_DIR}..."
   git -C "$OLS_DIR" fetch --tags --prune

@@ -14,6 +14,7 @@ return {
         desc = "LSP: Generate A[n]notations",
       },
     },
+    ---@type docgen.Config
     opts = {},
     config = function(_, opts)
       local docgen = require("utils.docgen")

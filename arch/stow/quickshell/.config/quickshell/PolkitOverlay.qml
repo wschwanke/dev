@@ -112,6 +112,7 @@ Scope {
                     Layout.fillWidth: true
                 }
 
+                // Error / info banner from PAM
                 Rectangle {
                     visible: agent.flow !== null && (agent.flow.supplementaryMessage || "").length > 0
                     Layout.fillWidth: true
@@ -133,6 +134,7 @@ Scope {
                     }
                 }
 
+                // Password field
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 38
@@ -167,6 +169,7 @@ Scope {
                     }
                 }
 
+                // Buttons
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.space2

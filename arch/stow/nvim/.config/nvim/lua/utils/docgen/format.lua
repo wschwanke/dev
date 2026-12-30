@@ -143,6 +143,9 @@ function M.wrap(lines, width)
     width = 79
   end
 
+  ---@param prefix string
+  ---@param words string[]
+  ---@param out string[]
   local function emit(prefix, words, out)
     local pw = vim.fn.strdisplaywidth(prefix)
     local cur

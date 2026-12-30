@@ -5,6 +5,7 @@ set -euo pipefail
 source "${ARCH_ROOT}/lib/common.sh"
 load_config
 
+# --- System Services ---------------------------------------------------------
 SYSTEM_SERVICES=(
   NetworkManager.service
   systemd-resolved.service
@@ -27,6 +28,7 @@ done
 
 sudo systemctl mask NetworkManager-wait-online.service || true
 
+# --- ZRAM (compressed RAM swap) ----------------------------------------------
 log_info "Configuring zram-generator..."
 sudo mkdir -p /etc/systemd
 sudo tee /etc/systemd/zram-generator.conf >/dev/null <<'EOF'
@@ -36,6 +38,7 @@ compression-algorithm = zstd
 swap-priority = 100
 EOF
 
+# --- UFW Firewall ------------------------------------------------------------
 if command -v ufw &>/dev/null; then
   log_info "Configuring UFW firewall (deny incoming, allow outgoing)..."
   sudo ufw default deny incoming
@@ -44,6 +47,7 @@ if command -v ufw &>/dev/null; then
   sudo systemctl enable ufw.service
 fi
 
+# --- TTY1 Autologin (for LUKS boot -> uwsm Hyprland) -------------------------
 if [[ "${ENABLE_AUTOLOGIN:-true}" == "true" ]] && ! root_is_encrypted; then
   log_warn "Root filesystem is not LUKS-encrypted; skipping TTY1 autologin."
 elif [[ "${ENABLE_AUTOLOGIN:-true}" == "true" ]]; then
@@ -56,6 +60,7 @@ ExecStart=-/sbin/agetty -o '-p -f -- \\\\u' --noclear --autologin ${USER} %I \$T
 EOF
 fi
 
+# --- User Services (best-effort; skipped cleanly if no user dbus) ------------
 if systemctl --user status &>/dev/null; then
   log_info "Enabling systemd user units..."
   for usvc in gnome-keyring-daemon.socket podman.socket pipewire.socket pipewire-pulse.socket wireplumber.service; do

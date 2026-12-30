@@ -27,6 +27,7 @@ return {
             org_capture = { "<leader>oc", desc = "Org: [C]apture" },
           },
           org = {
+            -- TODO / headline editing
             org_todo = { "<leader>ot", desc = "Org: [T]odo Next State" },
             org_todo_prev = { "<leader>oT", desc = "Org: [T]odo Prev State" },
             org_priority = { "<leader>op", desc = "Org: Set [P]riority" },
@@ -43,11 +44,13 @@ return {
             org_do_demote = { ">>", desc = "Org: Demote Headline" },
             org_promote_subtree = { "<s", desc = "Org: Promote Subtree" },
             org_demote_subtree = { ">s", desc = "Org: Demote Subtree" },
+            -- headline motion
             org_next_visible_heading = { "}", desc = "Org: Next Heading" },
             org_previous_visible_heading = { "{", desc = "Org: Previous Heading" },
             org_forward_heading_same_level = { "]]", desc = "Org: Next Heading (Same Level)" },
             org_backward_heading_same_level = { "[[", desc = "Org: Previous Heading (Same Level)" },
             outline_up_heading = { "g{", desc = "Org: Parent Heading" },
+            -- dates & scheduling
             org_schedule = { "<leader>ods", desc = "Org Date: [S]chedule" },
             org_deadline = { "<leader>odd", desc = "Org Date: [D]eadline" },
             org_time_stamp = { "<leader>odt", desc = "Org Date: Insert [T]imestamp" },
@@ -59,12 +62,16 @@ return {
             org_timestamp_down_day = { "<S-DOWN>", desc = "Org: Timestamp Day Down" },
             org_priority_up = { "ciR", desc = "Org: Priority Up" },
             org_priority_down = { "cir", desc = "Org: Priority Down" },
+            -- links & archive
             org_open_at_point = { "<leader>oo", desc = "Org: [O]pen Link / Follow" },
             org_store_link = { "<leader>oy", desc = "Org: Store Link ([Y]ank)" },
             org_archive_subtree = { "<leader>ox", desc = "Org: Archive Subtree" },
             org_toggle_archive_tag = { "<leader>oX", desc = "Org: Toggle ARCHIVE Tag" },
             org_show_help = { "g?", desc = "Org: Show Help" },
+            -- export (needs emacs and/or pandoc on $PATH)
+            -- NOTE: <leader>oe is taken by the directory mapping below, so this is <leader>oE
             org_export = { "<leader>oE", desc = "Org: [E]xport" },
+            -- everything else: explicitly disabled
             org_refile = false,
             org_insert_link = false,
             org_edit_special = false,

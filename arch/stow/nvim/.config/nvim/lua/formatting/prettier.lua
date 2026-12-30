@@ -1,3 +1,4 @@
+---@alias ConformCtx {buf: number, filename: string, dirname: string}
 local M = {}
 
 local supported = {
@@ -20,19 +21,27 @@ local supported = {
   "yaml",
 }
 
+--- Checks if a parser can be inferred for the given context:
+--- * If the filetype is in the supported list, return true
+--- * Otherwise, check if a parser can be inferred
+---@param ctx ConformCtx
 function M.has_parser(ctx)
-  local ft = vim.bo[ctx.buf].filetype
+  local ft = vim.bo[ctx.buf].filetype --[[@as string]]
   if vim.tbl_contains(supported, ft) then
     return true
   end
   local ret = vim.fn.system({ "prettier", "--file-info", ctx.filename })
+  ---@type boolean, string?
   local ok, parser = pcall(function()
     return vim.fn.json_decode(ret).inferredParser
   end)
   return ok and parser and parser ~= vim.NIL
 end
 
-local cache = {}
+local cache = {} ---@type table<(fun()), table<string, any>>
+---@generic T: fun()
+---@param fn T
+---@return T
 function M.memoize(fn)
   return function(...)
     local key = vim.inspect({ ... })
@@ -52,9 +61,11 @@ return {
     opts = { tools = { "prettier" } },
   },
 
+  -- conform
   {
     "stevearc/conform.nvim",
     optional = true,
+    ---@param opts ConformOpts
     opts = function(_, opts)
       opts.formatters_by_ft = opts.formatters_by_ft or {}
       for _, ft in ipairs(supported) do

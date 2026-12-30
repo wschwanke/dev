@@ -18,6 +18,7 @@ HollowDrawer {
         anchors.right: parent.right
         spacing: Theme.space4
 
+        // Header
         RowLayout {
             Layout.fillWidth: true
             Text {
@@ -39,6 +40,7 @@ HollowDrawer {
             }
         }
 
+        // 2x2 Toggle Grid
         GridLayout {
             Layout.fillWidth: true
             columns: 2
@@ -81,6 +83,7 @@ HollowDrawer {
             }
         }
 
+        // Sliders
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space3
@@ -101,12 +104,14 @@ HollowDrawer {
             }
         }
 
+        // Divider
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
             color: Theme.border
         }
 
+        // Power Profile selector
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.space2

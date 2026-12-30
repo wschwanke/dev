@@ -66,6 +66,11 @@ function M.rows_of(nodes)
   return { start_row = nodes[1]:start(), end_row = M.end_row(nodes[#nodes]) + 1 }
 end
 
+-- Breadth-limited search for the first node (self, children, grandchildren, ...) passing pred.
+---@param node TSNode
+---@param pred fun(node: TSNode): boolean
+---@param depth integer
+---@return TSNode?
 local function find_shallow(node, pred, depth)
   if pred(node) then
     return node

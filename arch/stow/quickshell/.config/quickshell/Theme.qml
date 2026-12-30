@@ -10,6 +10,7 @@ Singleton {
     readonly property string themePath: Quickshell.env("HOME") + "/.config/theme/current.json"
     readonly property string themeApplyBin: Quickshell.env("HOME") + "/.local/bin/xtm-theme-apply"
 
+    // Metadata & layout flags
     property string name: "everforest"
     property string displayName: "Everforest Dark"
     property string mode: "dark"
@@ -17,6 +18,7 @@ Singleton {
     property string wallpaper: ""
     property var availablePresets: ["everforest", "everforest-light", "gruvbox-material", "catppuccin-mocha"]
 
+    // Core Everforest Hollow color tokens
     property color bgDim: "#232a2e"
     property color bg: "#2d353b"
     property color bgAlt: "#343f44"
@@ -41,6 +43,7 @@ Singleton {
     property color blue: "#7fbbb3"
     property color purple: "#d699b6"
 
+    // Hollow design metrics & motion constants
     readonly property int barHeight: 32
     readonly property int frameWidth: 10
     readonly property int radiusSm: 4

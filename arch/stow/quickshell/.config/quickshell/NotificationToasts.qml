@@ -119,6 +119,7 @@ PanelWindow {
                     }
                 }
 
+                // Board 11 countdown bar along bottom edge showing remaining toast time
                 Rectangle {
                     id: timerBar
                     anchors.left: parent.left

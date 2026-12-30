@@ -99,6 +99,7 @@ HollowDrawer {
             }
         }
 
+        // CPU + RAM summary cards
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.space2
@@ -168,6 +169,7 @@ HollowDrawer {
             }
         }
 
+        // Top processes header
         RowLayout {
             Layout.fillWidth: true
             Text { text: "Process"; font.family: Theme.fontSans; font.pixelSize: 11; color: Theme.fgSubtle; Layout.fillWidth: true }

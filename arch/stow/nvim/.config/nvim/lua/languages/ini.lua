@@ -1,3 +1,6 @@
+
+---@param lines string[]
+---@return string[]
 local function format_ini(lines)
   local out = {}
   local prev = "start"

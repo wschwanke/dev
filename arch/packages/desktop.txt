@@ -1,3 +1,4 @@
+# Hyprland, Quickshell, Wayland glue, terminal, file browser, fonts (Arch official repos)
 hyprland
 uwsm
 hyprpolkitagent
@@ -7,6 +8,7 @@ hyprsunset
 hyprpicker
 hyprpaper
 
+# Quickshell & Qt/Wayland support
 quickshell
 qt5-wayland
 qt6-wayland
@@ -16,6 +18,7 @@ qt6-multimedia
 qt6-imageformats
 qt6ct
 
+# Portals, clipboard, screenshots, notifications
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 xdg-user-dirs
@@ -29,6 +32,7 @@ libnotify
 wtype
 brightnessctl
 
+# Terminal & File Manager (+ Yazi previewers)
 ghostty
 yazi
 ffmpegthumbnailer
@@ -36,6 +40,7 @@ poppler
 imagemagick
 resvg
 
+# Fonts (Nerd Fonts + Emoji/Unicode fallbacks)
 fontconfig
 ttf-sourcecodepro-nerd
 ttf-jetbrains-mono-nerd

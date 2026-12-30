@@ -1,3 +1,5 @@
+
+# Dynamic dotnet CLI tab completion
 if command -v dotnet &>/dev/null; then
   _dotnet_zsh_complete() {
     local completions=("$(dotnet complete "$words")")

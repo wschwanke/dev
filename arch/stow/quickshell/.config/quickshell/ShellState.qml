@@ -23,19 +23,23 @@ Singleton {
     property int toastTimeoutMs: 5000
     property string weatherText: ""
 
+    // Focus timer state (shown in TopBar while active)
     property bool timerRunning: false
     property int timerRemaining: 1500
     readonly property string timerDisplay: formatClock(timerRemaining)
 
+    // Screen recording (bin/xtm-record, which reports back through the shell IPC handler)
     property bool recording: false
     property int recordingSeconds: 0
     readonly property string recordingDisplay: formatClock(recordingSeconds)
 
+    // Network telemetry (refreshed via nmcli)
     property bool wifiEnabled: true
     property string networkType: "none"
     property string networkName: "Disconnected"
     property int wifiSignal: 0
 
+    // Wi-Fi networks & connecting (native NetworkManager backend; scans while Settings > Network is open)
     readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var wifiNetworks: {
         if (!wifiDevice) return [];
@@ -48,18 +52,22 @@ Singleton {
     property bool wifiPasswordNeeded: false
     property string wifiMessage: ""
 
+    // Brightness telemetry (laptop backlights via brightnessctl)
     property bool hasBrightness: false
     property real brightness: 1.0
 
+    // OSD overlay state
     property bool osdVisible: false
     property string osdIcon: "󰕾"
     property string osdLabel: "Volume"
     property real osdValue: 0.0
 
+    // Notification server state
     property var notificationHistory: []
     property var activeToasts: []
     readonly property int unreadCount: notificationHistory.length
 
+    // PipeWire default sink & source (microphone) bindings
     readonly property var audioSink: Pipewire.defaultAudioSink
     readonly property real volume: (audioSink && audioSink.audio) ? audioSink.audio.volume : 0.0
     readonly property bool muted: (audioSink && audioSink.audio) ? audioSink.audio.muted : false
@@ -68,11 +76,13 @@ Singleton {
     readonly property real micVolume: (audioSource && audioSource.audio) ? audioSource.audio.volume : 0.0
     readonly property bool micMuted: (audioSource && audioSource.audio) ? audioSource.audio.muted : false
 
+    // UPower battery binding
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: battery ? battery.isLaptopBattery : false
     readonly property int batteryPercent: battery ? Math.round(battery.percentage * 100) : 100
     readonly property bool batteryCharging: battery ? (battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged) : false
 
+    // Bluetooth adapter binding
     readonly property var btAdapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: btAdapter ? btAdapter.enabled : false
 
@@ -348,6 +358,7 @@ Singleton {
         onTriggered: root.refreshSystemState()
     }
 
+    // Desktop Notification Server
     NotificationServer {
         id: notifServer
         bodySupported: true
@@ -388,6 +399,7 @@ Singleton {
         }
     }
 
+    // External command runners
     Process {
         id: netStatusProc
         command: ["sh", "-c", "wifi=$(nmcli radio wifi 2>/dev/null || echo disabled); active=$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | grep ':connected:' | head -n1); printf '%s|%s\n' \"$wifi\" \"$active\""]

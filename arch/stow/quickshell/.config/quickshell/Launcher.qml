@@ -142,6 +142,7 @@ PanelWindow {
             anchors.margins: Theme.space3
             spacing: Theme.space2
 
+            // Search input row
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 40
@@ -206,6 +207,7 @@ PanelWindow {
                 }
             }
 
+            // Special mode action card (calc / run / web)
             Rectangle {
                 visible: root.mode !== "apps"
                 Layout.fillWidth: true
@@ -254,6 +256,7 @@ PanelWindow {
                 }
             }
 
+            // App results list
             ListView {
                 id: appList
                 visible: root.mode === "apps"
@@ -320,6 +323,7 @@ PanelWindow {
                 }
             }
 
+            // Subtle footer hint strip (Board 12)
             RowLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 18

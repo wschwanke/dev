@@ -29,11 +29,13 @@ PanelWindow {
 
     color: "transparent"
 
+    // Click outside backdrop to close
     MouseArea {
         anchors.fill: parent
         onClicked: ShellState.closeAll()
     }
 
+    // Keyboard Escape to close
     Item {
         focus: root.open
         Keys.onEscapePressed: ShellState.closeAll()
@@ -63,6 +65,7 @@ PanelWindow {
             NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
         }
 
+        // Concave fillets joining drawer seamlessly to the top bar
         CornerFillet {
             visible: root.marginTop === 0
             corner: "tr"
@@ -87,6 +90,7 @@ PanelWindow {
             border.width: root.marginTop > 0 ? 1 : 0
             border.color: Theme.border
 
+            // Subtle hairline along exposed edges when attached to top bar
             Rectangle {
                 visible: root.marginTop === 0
                 anchors.left: parent.left

@@ -9,6 +9,7 @@ return {
       vim.cmd("argdelete * | silent 0file | bwipeout #")
     end
   end,
+  ---@type snacks.Config
   opts = {
     dashboard = {
       preset = {
@@ -46,6 +47,7 @@ return {
       end,
       desc = "Select Scratch Buffer",
     },
+    -- git
     {
       "<leader>gb",
       function()
@@ -88,6 +90,7 @@ return {
       end,
       desc = "Git: Log [F]ile",
     },
+    -- find (file search and grep are in lua/plugins/fff.lua)
     {
       "<leader>sb",
       function()
@@ -130,6 +133,7 @@ return {
       end,
       desc = "Search: Grep Open [B]uffers",
     },
+    -- search
     {
       '<leader>s"',
       function()
@@ -228,6 +232,7 @@ return {
       end,
       desc = "Search: [Q]uickfix List",
     },
+    -- LS
     {
       "gd",
       function()

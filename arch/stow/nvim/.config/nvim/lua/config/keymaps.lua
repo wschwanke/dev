@@ -1,5 +1,8 @@
 local map = vim.keymap.set
 
+-- [[ Basic Keymaps ]]
+--  See `:help vim.keymap.set()`
+-- Set highlight on search, but clear on pressing <Esc> in normal mode
 map('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear Search Highlight' })
 
 map('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit Terminal Mode' })
@@ -15,14 +18,17 @@ map('x', '<leader>p', [["_dP]], { desc = '[P]aste Over (keep register)' })
 map({ 'n', 'v' }, '<leader>d', [["_d]], { desc = '[D]elete to Black Hole' })
 map({ 'n', 'v' }, '<leader>c', [["_c]], { desc = '[C]hange to Black Hole' })
 
+-- better up/down
 map({ "n", "x" }, { "j", "<Down>" }, "v:count == 0 ? 'gj' : 'j'", { desc = "Down", expr = true, silent = true })
 map({ "n", "x" }, { "k", "<Up>" }, "v:count == 0 ? 'gk' : 'k'", { desc = "Up", expr = true, silent = true })
 
+-- Resize window using <ctrl> arrow keys
 map("n", "<C-Up>", "<cmd>resize +2<cr>", { desc = "Increase Window Height" })
 map("n", "<C-Down>", "<cmd>resize -2<cr>", { desc = "Decrease Window Height" })
 map("n", "<C-Left>", "<cmd>vertical resize -2<cr>", { desc = "Decrease Window Width" })
 map("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase Window Width" })
 
+-- Move Lines
 map("n", "<A-j>", "<cmd>execute 'move .+' . v:count1<cr>==", { desc = "Move Down" })
 map("n", "<A-k>", "<cmd>execute 'move .-' . (v:count1 + 1)<cr>==", { desc = "Move Up" })
 map("i", "<A-j>", "<esc><cmd>m .+1<cr>==gi", { desc = "Move Down" })
@@ -30,9 +36,11 @@ map("i", "<A-k>", "<esc><cmd>m .-2<cr>==gi", { desc = "Move Up" })
 map("v", "<A-j>", ":<C-u>execute \"'<,'>move '>+\" . v:count1<cr>gv=gv", { desc = "Move Down" })
 map("v", "<A-k>", ":<C-u>execute \"'<,'>move '<-\" . (v:count1 + 1)<cr>gv=gv", { desc = "Move Up" })
 
+-- buffers
 map("n", { "<S-h>", "[b" }, "<cmd>bprevious<cr>", { desc = "Prev Buffer" })
 map("n", { "<S-l>", "]b" }, "<cmd>bnext<cr>", { desc = "Next Buffer" })
 
+-- file browser: the builtin directory listing (:help dir)
 map("n", "<leader>b", "<Plug>(nvim-dir-up)", { desc = "Open File [B]rowser" })
 map("n", "<leader>B", "<cmd>edit .<cr>", { desc = "Open File [B]rowser in CWD" })
 
@@ -43,12 +51,15 @@ map("n", "N", "'nN'[v:searchforward].'zv'", { expr = true, desc = "Prev Search R
 map("x", "N", "'nN'[v:searchforward]", { expr = true, desc = "Prev Search Result" })
 map("o", "N", "'nN'[v:searchforward]", { expr = true, desc = "Prev Search Result" })
 
+-- better indenting
 map("x", "<", "<gv", { desc = "Indent Left (keep selection)" })
 map("x", ">", ">gv", { desc = "Indent Right (keep selection)" })
 
+-- commenting
 map("n", "gco", "o<esc>Vcx<esc><cmd>normal gcc<cr>fxa<bs>", { desc = "Add Comment Below" })
 map("n", "gcO", "O<esc>Vcx<esc><cmd>normal gcc<cr>fxa<bs>", { desc = "Add Comment Above" })
 
+-- location list
 map("n", "<leader>xl", function()
   local success, err = pcall(vim.fn.getloclist(0, { winid = 0 }).winid ~= 0 and vim.cmd.lclose or vim.cmd.lopen)
   if not success and err then
@@ -56,6 +67,7 @@ map("n", "<leader>xl", function()
   end
 end, { desc = "Lists: Toggle [L]ocation List" })
 
+-- quickfix list
 map("n", "<leader>xq", function()
   local success, err = pcall(vim.fn.getqflist({ winid = 0 }).winid ~= 0 and vim.cmd.cclose or vim.cmd.copen)
   if not success and err then
@@ -66,6 +78,7 @@ end, { desc = "Lists: Toggle [Q]uickfix List" })
 map("n", "[q", vim.cmd.cprev, { desc = "Previous Quickfix" })
 map("n", "]q", vim.cmd.cnext, { desc = "Next Quickfix" })
 
+-- diagnostic
 local diagnostic_goto = function(next, severity)
   return function()
     vim.diagnostic.jump({
@@ -83,6 +96,7 @@ map("n", "[e", diagnostic_goto(false, "ERROR"), { desc = "Prev Error" })
 map("n", "]w", diagnostic_goto(true, "WARN"), { desc = "Next Warning" })
 map("n", "[w", diagnostic_goto(false, "WARN"), { desc = "Prev Warning" })
 
+-- uuid
 local function insert_uuid()
   local id = vim.fn.system('uuidgen'):gsub('%s+', '')
   vim.api.nvim_put({ id }, 'c', false, true)
@@ -90,6 +104,7 @@ end
 map('n', '<leader>Gu', insert_uuid, { desc = 'Generate: [U]UID v4' })
 map('i', '<C-g>', insert_uuid, { desc = 'Insert UUID v4' })
 
+-- undotree: built into Neovim 0.12 as an opt-in package
 map('n', '<leader>ut', function()
   vim.cmd.packadd('nvim.undotree')
   require('undotree').open()
@@ -97,9 +112,11 @@ end, { desc = 'Undotree: [T]oggle' })
 
 -- stylua: ignore start
 
+-- highlights under cursor
 map("n", "<leader>ui", vim.show_pos, { desc = "UI: [I]nspect Position" })
 map("n", "<leader>uI", function() vim.treesitter.inspect_tree() vim.api.nvim_input("I") end, { desc = "UI: [I]nspect Tree" })
 
+-- cloak
 map("n", "<leader>Ce", "<cmd>CloakEnable<cr>", { desc = "Cloak: [E]nable" })
 map("n", "<leader>Cd", "<cmd>CloakDisable<cr>", { desc = "Cloak: [D]isable" })
 map("n", "<leader>Ct", "<cmd>CloakToggle<cr>", { desc = "Cloak: [T]oggle" })

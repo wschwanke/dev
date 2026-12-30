@@ -7,6 +7,7 @@ Scope {
     id: root
     required property var screen
 
+    // Left bezel strip (with top-left & bottom-left concave fillets)
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen
@@ -18,6 +19,7 @@ Scope {
         color: Theme.bgDim
     }
 
+    // Right bezel strip
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen
@@ -29,6 +31,7 @@ Scope {
         color: Theme.bgDim
     }
 
+    // Bottom bezel strip
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen
@@ -40,6 +43,7 @@ Scope {
         color: Theme.bgDim
     }
 
+    // Four non-interactive inverted corner fillets sitting inside the frame corners
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen

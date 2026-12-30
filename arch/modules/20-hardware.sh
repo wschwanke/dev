@@ -18,6 +18,7 @@ AUR_HW_PKGS=()
 AUR_HW_OPTIONAL=()
 REBUILD_INITRAMFS=false
 
+# --- CPU Microcode -----------------------------------------------------------
 if grep -q 'GenuineIntel' /proc/cpuinfo 2>/dev/null; then
   log_info "Detected Intel CPU"
   PACMAN_HW_PKGS+=(intel-ucode)
@@ -29,12 +30,14 @@ elif grep -q 'AuthenticAMD' /proc/cpuinfo 2>/dev/null; then
   PACMAN_HW_PKGS+=(amd-ucode)
 fi
 
+# --- Intel GPU ---------------------------------------------------------------
 if has_pci_vendor 0x8086 0x03; then
   HAS_INTEL_GPU=true
   log_info "Detected Intel GPU -> Mesa + Vulkan + VA-API"
   PACMAN_HW_PKGS+=(mesa vulkan-intel intel-media-driver libvpl vpl-gpu-rt)
 fi
 
+# Intel SOF audio DSP detection (prevents "Dummy Output" on modern Intel laptops)
 if compgen -G "/sys/bus/pci/devices/*" >/dev/null; then
   for dev in /sys/bus/pci/devices/*; do
     [[ -r "$dev/vendor" && -r "$dev/class" ]] || continue
@@ -50,12 +53,14 @@ if compgen -G "/sys/bus/pci/devices/*" >/dev/null; then
   fi
 fi
 
+# --- AMD GPU -----------------------------------------------------------------
 if has_pci_vendor 0x1002 0x03; then
   HAS_AMD_GPU=true
   log_info "Detected AMD GPU -> Mesa + Vulkan + VA-API"
   PACMAN_HW_PKGS+=(mesa vulkan-radeon)
 fi
 
+# --- NVIDIA GPU --------------------------------------------------------------
 nvidia_has_gsp() {
   # Turing (GTX 16xx / RTX 20xx) and newer support nvidia-open (GSP firmware).
   local first_gsp_device_id=0x1e00
@@ -128,6 +133,7 @@ if has_pci_vendor 0x10de 0x03; then
   REBUILD_INITRAMFS=true
 fi
 
+# --- System76 Hardware Auto-Detect -------------------------------------------
 IS_SYSTEM76=false
 if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/id/sys_vendor; then
   IS_SYSTEM76=true
@@ -138,6 +144,7 @@ if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/i
   AUR_HW_OPTIONAL+=(system76-driver system76-acpi-dkms system76-dkms-git firmware-manager-git)
 fi
 
+# --- SteelSeries Peripheral Auto-Detect (rivalcfg) ---------------------------
 HAS_STEELSERIES=false
 if has_usb_vendor 1038; then
   HAS_STEELSERIES=true
@@ -145,6 +152,7 @@ if has_usb_vendor 1038; then
   AUR_HW_OPTIONAL+=(rivalcfg)
 fi
 
+# --- Install Detected Hardware Packages --------------------------------------
 if (( ${#PACMAN_HW_PKGS[@]} > 0 )); then
   mapfile -t PACMAN_HW_PKGS < <(printf '%s\n' "${PACMAN_HW_PKGS[@]}" | sort -u)
   log_info "Installing hardware packages (pacman): ${PACMAN_HW_PKGS[*]}"
@@ -181,6 +189,7 @@ if [[ "$HAS_INTEL_GPU" == "true" ]] && has_battery && pkg_installed thermald; th
   sudo systemctl enable thermald.service || true
 fi
 
+# --- Generate Host-Specific Hyprland Hardware Config -------------------------
 hypr_env() {
   printf 'hl.env("%s", "%s")\n' "$1" "$2"
 }

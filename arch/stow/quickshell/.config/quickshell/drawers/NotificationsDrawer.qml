@@ -51,6 +51,7 @@ HollowDrawer {
             }
         }
 
+        // Empty state
         Item {
             visible: ShellState.notificationHistory.length === 0
             Layout.fillWidth: true
@@ -65,6 +66,7 @@ HollowDrawer {
             }
         }
 
+        // Notification list
         ListView {
             visible: ShellState.notificationHistory.length > 0
             Layout.fillWidth: true

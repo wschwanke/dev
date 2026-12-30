@@ -13,6 +13,11 @@ function M.api_key()
   return key
 end
 
+-- ---------------------------------------------------------------------------
+-- JSON file helpers
+-- ---------------------------------------------------------------------------
+
+---@return table?
 local function read_json(path)
   if not vim.uv.fs_stat(path) then
     return nil
@@ -33,6 +38,13 @@ local function write_json(path, data)
   vim.fn.writefile({ vim.json.encode(data) }, path)
 end
 
+-- ---------------------------------------------------------------------------
+-- HTTP
+-- ---------------------------------------------------------------------------
+
+---@param res vim.SystemCompleted
+---@param timeout_ms integer
+---@return string? err, table? data
 local function parse_response(res, timeout_ms)
   -- vim.system's own timeout kills with SIGTERM and sets code 124; curl --max-time exits 28.
   if res.code == 124 or res.code == 28 then
@@ -71,6 +83,16 @@ local function parse_response(res, timeout_ms)
   return nil, data
 end
 
+---@class docgen.RequestOpts
+---@field method "GET"|"POST"
+---@field path string
+---@field body? table
+---@field headers? string[]
+---@field timeout_ms? integer
+
+---@param opts docgen.RequestOpts
+---@param cb fun(err: string?, data: table?)  -- always invoked on the main loop
+---@return vim.SystemObj?
 local function request(opts, cb)
   if not M.api_key() then
     vim.schedule(function()
@@ -168,6 +190,10 @@ function M.chat(opts, cb)
   end)
 end
 
+-- ---------------------------------------------------------------------------
+-- Models
+-- ---------------------------------------------------------------------------
+
 ---@class docgen.Model
 ---@field id string
 ---@field name string
@@ -175,6 +201,8 @@ end
 ---@field prompt_price number      -- USD per token
 ---@field completion_price number  -- USD per token
 
+---@param raw table
+---@return docgen.Model?
 local function trim_model(raw)
   if type(raw.id) ~= "string" then
     return nil
