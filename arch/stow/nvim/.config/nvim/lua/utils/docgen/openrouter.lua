@@ -1,5 +1,3 @@
--- OpenRouter HTTP client (curl via vim.system) plus on-disk persistence for the chosen model
--- and a cached copy of the model list.
 local M = {}
 
 M.API = "https://openrouter.ai/api/v1"
@@ -15,11 +13,6 @@ function M.api_key()
   return key
 end
 
--- ---------------------------------------------------------------------------
--- JSON file helpers
--- ---------------------------------------------------------------------------
-
----@return table?
 local function read_json(path)
   if not vim.uv.fs_stat(path) then
     return nil
@@ -40,13 +33,6 @@ local function write_json(path, data)
   vim.fn.writefile({ vim.json.encode(data) }, path)
 end
 
--- ---------------------------------------------------------------------------
--- HTTP
--- ---------------------------------------------------------------------------
-
----@param res vim.SystemCompleted
----@param timeout_ms integer
----@return string? err, table? data
 local function parse_response(res, timeout_ms)
   -- vim.system's own timeout kills with SIGTERM and sets code 124; curl --max-time exits 28.
   if res.code == 124 or res.code == 28 then
@@ -60,7 +46,6 @@ local function parse_response(res, timeout_ms)
     return ("curl failed (exit %d): %s"):format(res.code, stderr ~= "" and stderr or "unknown error")
   end
 
-  -- `-w "\n%{http_code}"` appends the status on its own line after the body.
   local stdout = res.stdout or ""
   local body, status = stdout:match("^(.*)\n(%d+)%s*$")
   if not status then
@@ -86,18 +71,6 @@ local function parse_response(res, timeout_ms)
   return nil, data
 end
 
----@class docgen.RequestOpts
----@field method "GET"|"POST"
----@field path string
----@field body? table
----@field headers? string[]
----@field timeout_ms? integer
-
--- NOTE: the bearer token is visible in `ps` for the duration of the request. Fine for a
--- single-user machine; switch to `-H @file` if that ever matters.
----@param opts docgen.RequestOpts
----@param cb fun(err: string?, data: table?)  -- always invoked on the main loop
----@return vim.SystemObj?
 local function request(opts, cb)
   local key = M.api_key()
   if not key then
@@ -131,7 +104,6 @@ local function request(opts, cb)
 
   local stdin
   if opts.body then
-    -- Body goes over stdin: no shell quoting issues and no temp file.
     vim.list_extend(cmd, { "--data-binary", "@-" })
     stdin = vim.json.encode(opts.body)
   end
@@ -185,7 +157,6 @@ function M.chat(opts, cb)
       return cb(err)
     end
     if vim.tbl_get(data, "choices", 1, "finish_reason") == "length" then
-      -- max_tokens cut the model off mid-answer; the comment block is incomplete.
       return cb("completion truncated at max_tokens; raise docgen max_tokens and retry")
     end
     local content = vim.tbl_get(data, "choices", 1, "message", "content")
@@ -196,10 +167,6 @@ function M.chat(opts, cb)
   end)
 end
 
--- ---------------------------------------------------------------------------
--- Models
--- ---------------------------------------------------------------------------
-
 ---@class docgen.Model
 ---@field id string
 ---@field name string
@@ -207,8 +174,6 @@ end
 ---@field prompt_price number      -- USD per token
 ---@field completion_price number  -- USD per token
 
----@param raw table
----@return docgen.Model?
 local function trim_model(raw)
   if type(raw.id) ~= "string" then
     return nil
@@ -259,7 +224,6 @@ function M.list_models(opts, cb)
 
   request({ method = "GET", path = "/models", timeout_ms = opts.timeout_ms }, function(err, data)
     if err then
-      -- Fetch failed: an expired cache still beats an empty picker.
       local stale = M.load_cache(nil)
       if stale then
         return cb(nil, stale, true)

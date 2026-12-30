@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Auto-detect GPU (Intel / NVIDIA / AMD), System76 hardware, and SteelSeries mice.
-# Installs matching drivers, configures NVIDIA early KMS when applicable, and
-# generates ~/.config/hypr/hardware.lua for Hyprland.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
@@ -18,11 +14,10 @@ NVIDIA_USES_OPEN=false
 NVIDIA_IS_DISPLAY=false
 
 PACMAN_HW_PKGS=()
-AUR_HW_PKGS=()       # GPU drivers: a failure stops the install
-AUR_HW_OPTIONAL=()   # vendor tools: a failure is only reported
+AUR_HW_PKGS=()
+AUR_HW_OPTIONAL=()
 REBUILD_INITRAMFS=false
 
-# --- CPU Microcode -----------------------------------------------------------
 if grep -q 'GenuineIntel' /proc/cpuinfo 2>/dev/null; then
   log_info "Detected Intel CPU"
   PACMAN_HW_PKGS+=(intel-ucode)
@@ -34,14 +29,12 @@ elif grep -q 'AuthenticAMD' /proc/cpuinfo 2>/dev/null; then
   PACMAN_HW_PKGS+=(amd-ucode)
 fi
 
-# --- Intel GPU ---------------------------------------------------------------
 if has_pci_vendor 0x8086 0x03; then
   HAS_INTEL_GPU=true
   log_info "Detected Intel GPU -> Mesa + Vulkan + VA-API"
   PACMAN_HW_PKGS+=(mesa vulkan-intel intel-media-driver libvpl vpl-gpu-rt)
 fi
 
-# Intel SOF audio DSP detection (prevents "Dummy Output" on modern Intel laptops)
 if compgen -G "/sys/bus/pci/devices/*" >/dev/null; then
   for dev in /sys/bus/pci/devices/*; do
     [[ -r "$dev/vendor" && -r "$dev/class" ]] || continue
@@ -52,20 +45,17 @@ if compgen -G "/sys/bus/pci/devices/*" >/dev/null; then
       fi
     fi
   done
-  # On fresh installs before sof-firmware is loaded, Intel laptops with battery usually need it
   if [[ "$HAS_INTEL_GPU" == "true" ]] && has_battery; then
     PACMAN_HW_PKGS+=(sof-firmware)
   fi
 fi
 
-# --- AMD GPU -----------------------------------------------------------------
 if has_pci_vendor 0x1002 0x03; then
   HAS_AMD_GPU=true
   log_info "Detected AMD GPU -> Mesa + Vulkan + VA-API"
   PACMAN_HW_PKGS+=(mesa vulkan-radeon)
 fi
 
-# --- NVIDIA GPU --------------------------------------------------------------
 nvidia_has_gsp() {
   # Turing (GTX 16xx / RTX 20xx) and newer support nvidia-open (GSP firmware).
   # Inspect PCI device IDs for vendor 0x10de, class 0x03*.
@@ -86,7 +76,6 @@ nvidia_has_gsp() {
 }
 
 nvidia_owns_display() {
-  # True when NVIDIA is the only GPU or owns an active DRM connector.
   if [[ "$HAS_INTEL_GPU" == "false" && "$HAS_AMD_GPU" == "false" ]]; then
     return 0
   fi
@@ -109,7 +98,6 @@ if has_pci_vendor 0x10de 0x03; then
   HAS_NVIDIA_GPU=true
   log_info "Detected NVIDIA GPU"
 
-  # Ensure kernel headers exist for DKMS builds
   if pkg_installed linux && ! pkg_installed linux-headers; then
     PACMAN_HW_PKGS+=(linux-headers)
   fi
@@ -141,7 +129,6 @@ if has_pci_vendor 0x10de 0x03; then
   REBUILD_INITRAMFS=true
 fi
 
-# --- System76 Hardware Auto-Detect -------------------------------------------
 IS_SYSTEM76=false
 if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/id/sys_vendor; then
   IS_SYSTEM76=true
@@ -152,7 +139,6 @@ if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/i
   AUR_HW_OPTIONAL+=(system76-driver system76-acpi-dkms system76-dkms-git firmware-manager-git)
 fi
 
-# --- SteelSeries Peripheral Auto-Detect (rivalcfg) ---------------------------
 HAS_STEELSERIES=false
 if has_usb_vendor 1038; then
   HAS_STEELSERIES=true
@@ -160,9 +146,7 @@ if has_usb_vendor 1038; then
   AUR_HW_OPTIONAL+=(rivalcfg)
 fi
 
-# --- Install Detected Hardware Packages --------------------------------------
 if (( ${#PACMAN_HW_PKGS[@]} > 0 )); then
-  # Deduplicate
   mapfile -t PACMAN_HW_PKGS < <(printf '%s\n' "${PACMAN_HW_PKGS[@]}" | sort -u)
   log_info "Installing hardware packages (pacman): ${PACMAN_HW_PKGS[*]}"
   pacman_install "${PACMAN_HW_PKGS[@]}"
@@ -198,7 +182,6 @@ if [[ "$HAS_INTEL_GPU" == "true" ]] && has_battery && pkg_installed thermald; th
   sudo systemctl enable thermald.service || true
 fi
 
-# --- Generate Host-Specific Hyprland Hardware Config -------------------------
 hypr_env() {
   printf 'hl.env("%s", "%s")\n' "$1" "$2"
 }

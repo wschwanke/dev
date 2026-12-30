@@ -7,9 +7,6 @@ import Quickshell.Services.UPower
 import ".."
 import "../components"
 
-// Hollow Settings panel modeled after boards 14-16:
-// Appearance (live shared JSON theme switcher + accent swatches + Hollow frame toggle),
-// Network, Sound, Bluetooth, Power, and Display.
 HollowDrawer {
     id: root
 
@@ -45,7 +42,6 @@ HollowDrawer {
         anchors.fill: parent
         spacing: Theme.space4
 
-        // --- Left Sidebar Navigation -----------------------------------------
         ColumnLayout {
             Layout.preferredWidth: 168
             Layout.fillWidth: false // nested layouts fill by default, which squeezes out the content
@@ -117,14 +113,12 @@ HollowDrawer {
             }
         }
 
-        // Vertical hairline divider
         Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: 1
             color: Theme.border
         }
 
-        // --- Right Content Area ----------------------------------------------
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -137,7 +131,6 @@ HollowDrawer {
                 width: parent.width
                 spacing: Theme.space4
 
-                // === APPEARANCE TAB ==========================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "appearance"
                     Layout.fillWidth: true
@@ -151,7 +144,6 @@ HollowDrawer {
                         color: Theme.fg
                     }
 
-                    // Theme Preset selector (reads themes/*.json via xtm-theme-apply)
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.space2
@@ -202,7 +194,6 @@ HollowDrawer {
                         }
                     }
 
-                    // Live Accent Swatch Picker (updates current.json + runs xtm-theme-apply --reload)
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.space2
@@ -240,7 +231,6 @@ HollowDrawer {
                         }
                     }
 
-                    // Wallpaper picker shortcut
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 46
@@ -284,7 +274,6 @@ HollowDrawer {
                         }
                     }
 
-                    // Hollow Frame Toggle
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 52
@@ -341,7 +330,6 @@ HollowDrawer {
                     }
                 }
 
-                // === NETWORK TAB =============================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "network"
                     Layout.fillWidth: true
@@ -386,7 +374,6 @@ HollowDrawer {
                         Layout.fillWidth: true
                     }
 
-                    // Outside the network list, which is rebuilt on every scan result
                     RowLayout {
                         visible: ShellState.wifiPasswordNeeded && ShellState.wifiTarget !== null
                         Layout.fillWidth: true
@@ -491,7 +478,6 @@ HollowDrawer {
                     }
                 }
 
-                // === SOUND TAB ===============================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "sound"
                     Layout.fillWidth: true
@@ -575,7 +561,6 @@ HollowDrawer {
                     }
                 }
 
-                // === BLUETOOTH TAB ===========================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "bluetooth"
                     Layout.fillWidth: true
@@ -663,7 +648,6 @@ HollowDrawer {
                     }
                 }
 
-                // === POWER TAB ===============================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "power"
                     Layout.fillWidth: true
@@ -769,7 +753,6 @@ HollowDrawer {
                     }
                 }
 
-                // === DISPLAY TAB =============================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "display"
                     Layout.fillWidth: true
@@ -839,7 +822,6 @@ HollowDrawer {
                     }
                 }
 
-                // === NOTIFICATIONS TAB =======================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "notifications"
                     Layout.fillWidth: true
@@ -935,7 +917,6 @@ HollowDrawer {
                     }
                 }
 
-                // === KEYBOARD TAB ============================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "keyboard"
                     Layout.fillWidth: true
@@ -989,7 +970,6 @@ HollowDrawer {
                     }
                 }
 
-                // === DATE & TIME TAB =========================================
                 ColumnLayout {
                     visible: ShellState.settingsTab === "datetime"
                     Layout.fillWidth: true

@@ -1,4 +1,3 @@
-# Started by hypr/autostart.lua once the session environment is exported.
 [Unit]
 Description=Desktop shell and background helpers
 PartOf=graphical-session.target

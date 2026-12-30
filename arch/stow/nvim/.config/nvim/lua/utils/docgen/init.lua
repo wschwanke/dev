@@ -1,8 +1,3 @@
--- docgen: generate a documentation comment for the function under the cursor with an LLM
--- (OpenRouter) and insert it in the language's native doc syntax. Replaces neogen.
---
---   require("utils.docgen").generate()      -- or TeamoXtremo.util.docgen.generate()
---   :DocGen [count]   :DocModel[!]   :DocGenCancel
 local format = require("utils.docgen.format")
 local languages = require("utils.docgen.languages")
 local openrouter = require("utils.docgen.openrouter")
@@ -46,20 +41,6 @@ M.config = vim.deepcopy(defaults)
 
 local ns = vim.api.nvim_create_namespace("docgen")
 
----@class docgen.Request
----@field buf integer
----@field mark integer
----@field old_lines string[]
----@field placeholder string[]
----@field indent string
----@field spec docgen.LangSpec
----@field ctx docgen.Context
----@field name string?
----@field changedtick integer
----@field proc vim.SystemObj?
----@field cancelled boolean
-
----@type table<string, docgen.Request>
 local requests = {}
 
 local function key_of(buf, mark)
@@ -89,13 +70,6 @@ function M.get_model()
   return saved and saved.model or M.config.model
 end
 
--- ---------------------------------------------------------------------------
--- Placeholder bookkeeping
--- ---------------------------------------------------------------------------
-
--- Row of the placeholder if it is still intact, nil if the user removed or edited it.
----@param req docgen.Request
----@return integer?
 local function placeholder_row(req)
   if not vim.api.nvim_buf_is_valid(req.buf) or not vim.api.nvim_buf_is_loaded(req.buf) then
     return nil
@@ -112,12 +86,8 @@ local function placeholder_row(req)
   return row
 end
 
----@param req docgen.Request
----@param row integer
----@param lines string[]
 local function replace_placeholder(req, row, lines)
   vim.api.nvim_buf_call(req.buf, function()
-    -- Fold into the placeholder's undo step only if nothing else changed in between.
     if vim.api.nvim_buf_get_changedtick(req.buf) == req.changedtick then
       pcall(vim.cmd, "silent! undojoin")
     end
@@ -125,7 +95,6 @@ local function replace_placeholder(req, row, lines)
   end)
 end
 
----@param req docgen.Request
 local function release(req)
   requests[key_of(req.buf, req.mark)] = nil
   if vim.api.nvim_buf_is_valid(req.buf) then
@@ -133,8 +102,6 @@ local function release(req)
   end
 end
 
----@param req docgen.Request
----@param restore boolean
 local function cancel_request(req, restore)
   req.cancelled = true
   if req.proc then
@@ -149,9 +116,6 @@ local function cancel_request(req, restore)
   release(req)
 end
 
----@param buf integer
----@param row integer
----@return docgen.Request?
 local function request_at(buf, row)
   for _, req in pairs(requests) do
     if req.buf == buf and placeholder_row(req) == row then
@@ -165,20 +129,13 @@ end
 ---@param opts? { restore?: boolean }
 function M.cancel(bufnr, opts)
   local restore = not (opts and opts.restore == false)
-  for _, req in pairs(vim.tbl_values(requests)) do -- snapshot: cancel_request mutates `requests`
+  for _, req in pairs(vim.tbl_values(requests)) do
     if not bufnr or req.buf == bufnr then
       cancel_request(req, restore)
     end
   end
 end
 
--- ---------------------------------------------------------------------------
--- Response handling
--- ---------------------------------------------------------------------------
-
----@param req docgen.Request
----@param err string?
----@param content string?
 local function on_response(req, err, content)
   if req.cancelled or requests[key_of(req.buf, req.mark)] ~= req then
     return
@@ -225,10 +182,6 @@ local function on_response(req, err, content)
   M.notify("generated docs" .. (req.name and (" for " .. req.name) or ""), vim.log.levels.INFO)
 end
 
--- ---------------------------------------------------------------------------
--- Public API
--- ---------------------------------------------------------------------------
-
 ---@param opts? { bufnr?: integer, levels?: integer }
 function M.generate(opts)
   opts = opts or {}
@@ -265,7 +218,6 @@ function M.generate(opts)
     return M.notify(terr or "no documentable declaration under cursor", vim.log.levels.WARN)
   end
 
-  -- Re-triggering on a function that is already in flight acts as a retry.
   local running = request_at(buf, target.insert_row)
   if running then
     cancel_request(running, true)
@@ -294,7 +246,6 @@ function M.generate(opts)
     virt_text_pos = "eol",
   })
 
-  ---@type docgen.Request
   local req = {
     buf = buf,
     mark = mark,
@@ -323,8 +274,6 @@ function M.generate(opts)
   end)
 end
 
----@param m docgen.Model
----@return string
 local function format_model(m)
   return ("%-44s %5dk  $%.2f / $%.2f per M   %s"):format(
     m.id,

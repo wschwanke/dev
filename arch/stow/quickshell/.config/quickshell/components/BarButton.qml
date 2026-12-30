@@ -1,7 +1,6 @@
 import QtQuick
 import ".."
 
-// Hollow 24x24 (or auto-width) top-bar hit target with subtle hover & active state.
 Rectangle {
     id: root
 

@@ -4,16 +4,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Shared Everforest Hollow design system & live JSON palette loader.
-// Watches ~/.config/theme/current.json for instant updates across the shell,
-// and exposes helpers that call `xtm-theme-apply` to propagate changes system-wide.
 Singleton {
     id: root
 
     readonly property string themePath: Quickshell.env("HOME") + "/.config/theme/current.json"
     readonly property string themeApplyBin: Quickshell.env("HOME") + "/.local/bin/xtm-theme-apply"
 
-    // Metadata & layout flags
     property string name: "everforest"
     property string displayName: "Everforest Dark"
     property string mode: "dark"
@@ -21,22 +17,21 @@ Singleton {
     property string wallpaper: ""
     property var availablePresets: ["everforest", "everforest-light", "gruvbox-material", "catppuccin-mocha"]
 
-    // Core Everforest Hollow color tokens
-    property color bgDim: "#232a2e"          // --surface-dim (top bar, hollow bezel, drawer ground)
-    property color bg: "#2d353b"             // --surface (bg0)
-    property color bgAlt: "#343f44"          // --surface-raised (bg1, inactive controls)
-    property color surface: "#3d484d"        // --surface-overlay (bg2, hover surfaces)
-    property color surfaceHigh: "#475258"    // --bg3 (slider rails, elevated pills)
-    property color border: "#4f585e"         // --hairline (bg4)
-    property color borderControl: "#859289"  // --border-control (grey1)
-    property color borderActive: "#a7c080"   // active outline
-    property color selection: "#543a48"      // --bg_visual
-    property color fg: "#d3c6aa"             // --text
-    property color fgMuted: "#9da9a0"        // --text-muted
-    property color fgSubtle: "#7a8478"       // --grey0
-    property color accent: "#a7c080"         // --accent
-    property color accentAlt: "#7fbbb3"      // secondary accent
-    property color accentFg: "#232a2e"       // --on-accent
+    property color bgDim: "#232a2e"
+    property color bg: "#2d353b"
+    property color bgAlt: "#343f44"
+    property color surface: "#3d484d"
+    property color surfaceHigh: "#475258"
+    property color border: "#4f585e"
+    property color borderControl: "#859289"
+    property color borderActive: "#a7c080"
+    property color selection: "#543a48"
+    property color fg: "#d3c6aa"
+    property color fgMuted: "#9da9a0"
+    property color fgSubtle: "#7a8478"
+    property color accent: "#a7c080"
+    property color accentAlt: "#7fbbb3"
+    property color accentFg: "#232a2e"
 
     property color red: "#e67e80"
     property color orange: "#e69875"
@@ -46,7 +41,6 @@ Singleton {
     property color blue: "#7fbbb3"
     property color purple: "#d699b6"
 
-    // Hollow design metrics & motion constants
     readonly property int barHeight: 32
     readonly property int frameWidth: 10
     readonly property int radiusSm: 4
@@ -114,7 +108,6 @@ Singleton {
     }
 
     function updateCurrentJson(mutator) {
-        // Clone current rawData, mutate it, write via python atomically, and run xtm-theme-apply --reload
         const next = JSON.parse(JSON.stringify(root.rawData || {}));
         if (!next.colors) next.colors = {};
         mutator(next);

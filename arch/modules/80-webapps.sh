@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Install isolated Helium PWA launchers for multi-account Teams, WhatsApp and Claude.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 

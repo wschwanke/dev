@@ -1,4 +1,3 @@
--- Tests for the pure prompt/post-processing functions in utils.docgen.format.
 local format = require("utils.docgen.format")
 
 describe("docgen.format.strip_fences", function()

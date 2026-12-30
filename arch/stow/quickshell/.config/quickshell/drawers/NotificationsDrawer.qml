@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
-// Hollow Notification Center drawer.
 HollowDrawer {
     id: root
 
@@ -52,7 +51,6 @@ HollowDrawer {
             }
         }
 
-        // Empty state
         Item {
             visible: ShellState.notificationHistory.length === 0
             Layout.fillWidth: true
@@ -67,7 +65,6 @@ HollowDrawer {
             }
         }
 
-        // Notification list
         ListView {
             visible: ShellState.notificationHistory.length > 0
             Layout.fillWidth: true

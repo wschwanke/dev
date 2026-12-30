@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Initialize an unlocked default GNOME Keyring for LUKS + TTY autologin.
 # Because autologin bypasses a PAM password prompt, a password-protected login
 # keyring would trigger unlock popups on first browser/CLI use. Disk encryption
 # (LUKS) protects the keyring at rest.

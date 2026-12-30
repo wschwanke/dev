@@ -1,5 +1,3 @@
-# Tool initializations (mise, starship, zoxide, fzf)
-
 if command -v mise &>/dev/null; then
   eval "$(mise activate zsh)"
 fi

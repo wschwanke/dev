@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Read-only health check for this Arch Linux setup.
-# Reports detected hardware, missing packages, toolchains, Stow/theme state, and services.
-
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
 

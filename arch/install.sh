@@ -23,7 +23,6 @@ MODULES=(
   "95-stow"
 )
 
-# A failure here is reported at the end instead of stopping the install.
 OPTIONAL_MODULES=(
   "40-odin"
   "50-runtimes"
@@ -94,7 +93,6 @@ matches_csv() {
   return 1
 }
 
-# Exit if a --only/--skip/--from list names a module that doesn't exist.
 validate_csv() {
   local flag="$1" csv="$2" item mod
   local -a items
@@ -150,7 +148,6 @@ main() {
   log_info "Caching sudo credentials..."
   sudo -v
 
-  # Keep sudo alive until this script exits
   (
     while true; do
       sudo -n true

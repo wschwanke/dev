@@ -1,7 +1,3 @@
--- Start the desktop once per session (not on config reload).
--- Quickshell, hypridle, hyprpaper, and the clipboard helpers are systemd user services, so they
--- restart after a crash and log to the journal (journalctl --user -u quickshell).
-
 -- Services don't inherit Hyprland's environment, so these are exported to systemd first.
 local session_env = {
   "HYPRLAND_INSTANCE_SIGNATURE",

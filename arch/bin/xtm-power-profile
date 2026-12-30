@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Switch to performance when plugged in and power saver on battery.
-# Runs as xtm-power-profile.service. A profile picked by hand stays until the next plug or unplug.
-
 UPOWER=(org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower)
 PROFILES=(org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles)
 

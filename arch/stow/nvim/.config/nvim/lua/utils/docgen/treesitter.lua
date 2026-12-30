@@ -1,5 +1,3 @@
--- Treesitter helpers: locate the function under the cursor and gather the context sent to the model.
--- Everything here runs synchronously inside generate(); the HTTP callback never touches the tree.
 local M = {}
 
 ---@param node TSNode
@@ -68,11 +66,6 @@ function M.rows_of(nodes)
   return { start_row = nodes[1]:start(), end_row = M.end_row(nodes[#nodes]) + 1 }
 end
 
--- Breadth-limited search for the first node (self, children, grandchildren, ...) passing pred.
----@param node TSNode
----@param pred fun(node: TSNode): boolean
----@param depth integer
----@return TSNode?
 local function find_shallow(node, pred, depth)
   if pred(node) then
     return node
@@ -116,7 +109,6 @@ function M.find_target(bufnr, spec, levels)
   end
   local cursor = vim.api.nvim_win_get_cursor(win)
 
-  -- ignore_injections: a cursor inside a JSDoc/luadoc comment must yield the host-language node.
   local node = vim.treesitter.get_node({
     bufnr = bufnr,
     pos = { cursor[1] - 1, cursor[2] },
@@ -148,7 +140,6 @@ function M.find_target(bufnr, spec, levels)
 
   local matches = ancestors_matching(node)
 
-  -- Cursor sitting on the existing doc comment: retarget to the function right below it.
   if #matches == 0 and spec.is_doc then
     local doc
     local cur = node

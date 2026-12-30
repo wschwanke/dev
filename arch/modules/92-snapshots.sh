@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# On a Btrfs root, snapshot the system before and after every pacman/paru transaction.
-# Undo a bad update with xtm-rollback.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 

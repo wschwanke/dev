@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Shared helper utilities for arch setup modules.
 
 if [[ -t 1 ]]; then
   C_RESET=$'\033[0m'
@@ -28,7 +27,6 @@ log_error() {
   printf '%s[error]%s %s\n' "$C_RED" "$C_RESET" "$1" >&2
 }
 
-# Remember something that went wrong without stopping; install.sh lists these at the end.
 record_problem() {
   log_warn "$1"
   if [[ -n "${XTM_PROBLEMS_FILE:-}" ]]; then
@@ -36,12 +34,10 @@ record_problem() {
   fi
 }
 
-# Per-machine settings live in hosts/<hostname>/ (see hosts/README.md).
 host_dir() {
   printf '%s/hosts/%s\n' "$ARCH_ROOT" "${XTM_HOST:-$(uname -n)}"
 }
 
-# Load config.env, then this machine's overrides.
 load_config() {
   # shellcheck source=/dev/null
   source "${ARCH_ROOT}/config.env"
@@ -60,7 +56,6 @@ require_non_root() {
   fi
 }
 
-# Read package list file, stripping comments and blank lines.
 read_pkg_list() {
   local file="$1"
   [[ -f "$file" ]] || return 0
@@ -83,7 +78,6 @@ paru_install() {
   paru -S --noconfirm --needed --skipreview "${pkgs[@]}"
 }
 
-# Install AUR packages one at a time if the batch fails, so one broken package doesn't block the rest.
 paru_install_optional() {
   (( $# > 0 )) || return 0
   paru_install "$@" && return 0
@@ -99,7 +93,6 @@ has_battery() {
     compgen -G "/sys/class/power_supply/macsmc-battery" >/dev/null
 }
 
-# True when the root filesystem sits on a dm-crypt/LUKS device (directly or under LVM).
 root_is_encrypted() {
   local source
   source="$(findmnt -nvo SOURCE /)" || return 1
@@ -111,8 +104,6 @@ root_is_btrfs() {
 }
 
 # Check PCI devices via sysfs (avoids lspci waking runtime-suspended GPUs).
-# Usage: has_pci_vendor <vendor_hex> [class_prefix_hex]
-# Example: has_pci_vendor 0x10de 0x03  (NVIDIA display controller)
 has_pci_vendor() {
   local want_vendor="${1,,}"
   local want_class="${2:-}"
@@ -132,7 +123,6 @@ has_pci_vendor() {
   return 1
 }
 
-# Check USB devices via sysfs by 4-hex-digit vendor ID (e.g. 1038 for SteelSeries).
 has_usb_vendor() {
   local want_vendor="${1,,}"
   local dev vendor

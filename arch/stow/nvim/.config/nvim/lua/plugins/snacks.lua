@@ -4,14 +4,11 @@ return {
   lazy = false,
   priority = 1000,
   init = function()
-    -- `nvim <dir>`: cd into it and drop the directory buffer so the dashboard
-    -- shows instead of the directory listing
     if vim.fn.argc(-1) == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1 then
       vim.cmd.cd(vim.fn.argv(0))
       vim.cmd("argdelete * | silent 0file | bwipeout #")
     end
   end,
-  ---@type snacks.Config
   opts = {
     dashboard = {
       preset = {
@@ -49,7 +46,6 @@ return {
       end,
       desc = "Select Scratch Buffer",
     },
-    -- git
     {
       "<leader>gb",
       function()
@@ -92,7 +88,6 @@ return {
       end,
       desc = "Git: Log [F]ile",
     },
-    -- find (file search and grep are in lua/plugins/fff.lua)
     {
       "<leader>sb",
       function()
@@ -135,7 +130,6 @@ return {
       end,
       desc = "Search: Grep Open [B]uffers",
     },
-    -- search
     {
       '<leader>s"',
       function()
@@ -234,7 +228,6 @@ return {
       end,
       desc = "Search: [Q]uickfix List",
     },
-    -- LS
     {
       "gd",
       function()

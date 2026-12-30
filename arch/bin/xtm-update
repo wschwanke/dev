@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Update everything: Arch and AUR packages, mise runtimes, Rust, and firmware, then run xtm-doctor.
-# On Btrfs, snapper records the system before and after the package update (undo: xtm-rollback).
-
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
 
@@ -52,7 +49,7 @@ if root_is_btrfs && ! pkg_installed snap-pac; then
 fi
 
 log_section "Arch and AUR packages"
-paru -Syu # a failed or cancelled package update stops here
+paru -Syu
 
 command -v mise &>/dev/null && step "mise runtimes" mise upgrade
 command -v rustup &>/dev/null && step "Rust toolchain" rustup update

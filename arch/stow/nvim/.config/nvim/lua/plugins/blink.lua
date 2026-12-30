@@ -8,8 +8,6 @@ return {
       "nvim-mini/mini.icons",
     },
 
-    ---@module 'blink.cmp'
-    ---@type blink.cmp.Config
     opts = {
       keymap = {
         preset = "default",
@@ -78,8 +76,6 @@ return {
       },
 
       appearance = {
-        -- set to 'mono' for 'Nerd Font Mono' or 'normal' for 'Nerd Font'
-        -- adjusts spacing to ensure icons are aligned
         nerd_font_variant = "mono",
       },
 
@@ -103,7 +99,7 @@ return {
                 text = function(ctx)
                   return ctx.idx == 10 and "0" or ctx.idx >= 10 and " " or tostring(ctx.idx)
                 end,
-                highlight = "BlinkCmpItemIdx", -- optional, only if you want to change its color
+                highlight = "BlinkCmpItemIdx",
               },
               kind_icon = {
                 text = function(ctx)
@@ -114,17 +110,12 @@ return {
                       icon = dev_icon
                     end
                   elseif not ctx.item.kind_icon then
-                    -- A source that sets its own icon keeps it, e.g. the colour
-                    -- swatch on Tailwind and CSS colour items.
                     icon = MiniIcons.get("lsp", ctx.kind)
                   end
 
                   return icon .. ctx.icon_gap
                 end,
 
-                -- Optionally, use the highlight groups from nvim-web-devicons
-                -- You can also add the same function for `kind.highlight` if you want to
-                -- keep the highlight groups in sync with the icons.
                 highlight = function(ctx)
                   local hl = ctx.kind_hl
                   if vim.tbl_contains({ "Path" }, ctx.source_name) then
@@ -133,7 +124,6 @@ return {
                       hl = dev_hl
                     end
                   end
-                  -- Priority above the cursor line so the selected row keeps its icon colour.
                   return { { group = hl, priority = 20000 } }
                 end,
               },
@@ -144,7 +134,6 @@ return {
           auto_show = true,
           auto_show_delay_ms = 200,
         },
-        -- Preview of the selected item, inline after the cursor.
         ghost_text = { enabled = true },
       },
 
@@ -160,7 +149,6 @@ return {
           },
           snippets = {
             opts = {
-              -- Only the snippets in <config>/snippets; no friendly-snippets.
               friendly_snippets = false,
               extended_filetypes = {
                 javascriptreact = { "javascript" },
@@ -174,7 +162,6 @@ return {
             name = "Emoji",
             score_offset = 15,
             opts = { insert = true },
-            -- `:` is everywhere in code, so only offer emoji in prose.
             should_show_items = function()
               return vim.tbl_contains({ "gitcommit", "markdown", "text" }, vim.bo.filetype)
             end,
@@ -185,12 +172,9 @@ return {
 
       term = {
         enabled = true,
-        -- blink has no shell source, so offer words from visible buffers and
-        -- paths. Only in a plain :terminal, not inside TUIs that set a filetype.
         sources = function()
           return vim.bo.filetype == "" and { "buffer", "path" } or {}
         end,
-        -- Up and Down stay with the shell for history.
         keymap = { preset = "inherit", ["<Up>"] = {}, ["<Down>"] = {} },
       },
 

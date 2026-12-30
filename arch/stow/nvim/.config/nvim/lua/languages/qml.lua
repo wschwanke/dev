@@ -26,14 +26,12 @@ return {
     opts = {
       servers = {
         qmlls = {
-          -- qmlls ships with Qt (qt6-languageserver on Arch), not Mason.
           mason = false,
           cmd = (function()
             local bin = "/usr/lib/qt6/bin/qmlls"
             if vim.fn.executable("qmlls") == 1 then
               bin = "qmlls"
             end
-            -- -E resolves imports from QML_IMPORT_PATH in the environment.
             local cmd = { bin, "-E", "-I", "/usr/lib/qt6/qml" }
             local shim = qs_shim()
             if shim then

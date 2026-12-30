@@ -4,8 +4,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow System Monitor drawer (Board 11):
-// Live CPU %, Memory (used/total GB), CPU Temperature, and Top 5 processes.
 HollowDrawer {
     id: root
 
@@ -101,7 +99,6 @@ HollowDrawer {
             }
         }
 
-        // CPU + RAM summary cards
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.space2
@@ -171,7 +168,6 @@ HollowDrawer {
             }
         }
 
-        // Top processes header
         RowLayout {
             Layout.fillWidth: true
             Text { text: "Process"; font.family: Theme.fontSans; font.pixelSize: 11; color: Theme.fgSubtle; Layout.fillWidth: true }

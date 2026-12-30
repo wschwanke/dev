@@ -4,7 +4,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow Keyboard Shortcut Cheat Sheet (Board 09, SUPER+/), read from Hyprland's live binds.
 HollowDrawer {
     id: root
 
@@ -23,8 +22,6 @@ HollowDrawer {
         "slash": "/", "comma": ",", "mouse:272": "Drag", "mouse:273": "Right-drag"
     })
 
-    // Turns `hyprctl binds -j` into [{ title, items: [{ keys, label }] }]. Descriptions are
-    // "Group: Label", and binds sharing one (such as workspaces 1-10) are merged into one row.
     function parseBinds(binds) {
         const groups = new Map();
         for (const bind of binds) {

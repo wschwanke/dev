@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Bottom-center 240px Hollow OSD pill for live Volume & Brightness feedback.
 PanelWindow {
     id: root
 

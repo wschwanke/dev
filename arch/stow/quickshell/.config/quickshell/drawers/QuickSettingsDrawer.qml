@@ -4,9 +4,6 @@ import Quickshell.Services.UPower
 import ".."
 import "../components"
 
-// Hollow Quick Settings drawer:
-// 2x2 toggle tiles (Wi-Fi, Bluetooth, Night Light, DND), Volume & Brightness sliders,
-// and Power Profile selector.
 HollowDrawer {
     id: root
 
@@ -21,7 +18,6 @@ HollowDrawer {
         anchors.right: parent.right
         spacing: Theme.space4
 
-        // Header
         RowLayout {
             Layout.fillWidth: true
             Text {
@@ -43,7 +39,6 @@ HollowDrawer {
             }
         }
 
-        // 2x2 Toggle Grid
         GridLayout {
             Layout.fillWidth: true
             columns: 2
@@ -86,7 +81,6 @@ HollowDrawer {
             }
         }
 
-        // Sliders
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space3
@@ -107,14 +101,12 @@ HollowDrawer {
             }
         }
 
-        // Divider
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
             color: Theme.border
         }
 
-        // Power Profile selector
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.space2

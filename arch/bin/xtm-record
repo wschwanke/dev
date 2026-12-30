@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Record the screen to ~/Videos/Recordings as a systemd user unit, so it survives a shell restart.
-# Usage: xtm-record region|screen [--audio] | stop
-
 UNIT="xtm-record.service"
 
-# Runs when the recorder exits, however that happens.
 if [[ "${1:-}" == "--finished" ]]; then
   qs ipc call shell recordingChanged false &>/dev/null || true
   if [[ -s "$2" ]]; then

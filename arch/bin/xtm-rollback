@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Put system files back to how they were in a snapper snapshot, then reinstall that kernel in /boot.
-# Works from a running system. /home is never touched.
-
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 ARCH_ROOT="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
 
@@ -48,7 +45,7 @@ sudo rm -f /var/lib/pacman/db.lck
 # /boot is usually a separate partition that snapshots don't cover, so rebuild it to match.
 for pkgbase in /usr/lib/modules/*/pkgbase; do
   image="$(dirname "$pkgbase")/vmlinuz"
-  pacman -Qqo "$image" &>/dev/null || continue # kept only for the running kernel
+  pacman -Qqo "$image" &>/dev/null || continue
   sudo install -Dm600 "$image" "/boot/vmlinuz-$(<"$pkgbase")"
 done
 sudo mkinitcpio -P

@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
-// Compact Hollow session & power menu drawer.
 HollowDrawer {
     id: root
 

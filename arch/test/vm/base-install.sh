@@ -1,7 +1,4 @@
 #!/bin/bash
-# Runs inside the Arch ISO (as cloud-init user data) and installs a minimal Arch system:
-# LUKS + Btrfs subvolumes + systemd-boot, like a fresh archinstall. Test VM only: the disk
-# unlocks itself with a key stored in the initramfs, and sudo needs no password.
 exec >/dev/ttyS0 2>&1
 set -euxo pipefail
 trap 'echo XTM_BASE_FAILED; sync; poweroff -f' ERR

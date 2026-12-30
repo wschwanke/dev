@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Wayland
 import "components"
 
-// Top-right floating notification toast stack.
 PanelWindow {
     id: root
 
@@ -46,7 +45,6 @@ PanelWindow {
                 border.color: Theme.border
                 clip: true
 
-                // Board 13 slide-in from right
                 transform: Translate {
                     id: toastSlide
                     x: 28
@@ -56,7 +54,6 @@ PanelWindow {
                     }
                 }
 
-                // Below the content so action buttons get their own clicks
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -122,7 +119,6 @@ PanelWindow {
                     }
                 }
 
-                // Board 11 countdown bar along bottom edge showing remaining toast time
                 Rectangle {
                     id: timerBar
                     anchors.left: parent.left

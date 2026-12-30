@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Fresh Arch Linux one-command bootstrapper.
-# Usage (from a freshly installed Arch Linux base system):
-#   curl -fsSL https://raw.githubusercontent.com/wschwanke/dev/main/arch/bootstrap.sh | bash
-
 REPO_URL="${DEV_REPO_URL:-https://github.com/wschwanke/dev.git}"
 REPO_BRANCH="${DEV_REPO_BRANCH:-main}"
 TARGET_DIR="${DEV_TARGET_DIR:-${HOME}/Personal/dev}"
@@ -21,7 +17,6 @@ fi
 
 if [[ -d "${TARGET_DIR}/.git" ]]; then
   echo "==> Updating ${TARGET_DIR}..."
-  # arch/ only exists on REPO_BRANCH; leave a checkout that already has it on its own branch.
   if [[ ! -f "${TARGET_DIR}/arch/install.sh" ]]; then
     git -C "$TARGET_DIR" fetch origin "${REPO_BRANCH}:refs/remotes/origin/${REPO_BRANCH}"
     git -C "$TARGET_DIR" switch "$REPO_BRANCH"

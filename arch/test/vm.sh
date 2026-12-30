@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Test the full setup in a throwaway VM: LUKS, Btrfs, autologin, and the real desktop.
-# QEMU runs inside a rootless podman container, so the host only needs podman and /dev/kvm.
-
 ARCH_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
@@ -59,7 +56,6 @@ ensure_container() {
 
 vm_running() { in_container pgrep -x qemu-system-x86 &>/dev/null; }
 
-# Usage: boot_vm <disk> [extra qemu args...]; the serial console is logged to console.log
 boot_vm() {
   local disk="$1"
   shift
@@ -101,7 +97,6 @@ stop_vm() {
   sleep 1
 }
 
-# Install plain Arch once; every test starts from a copy-on-write layer over this disk.
 build_base() {
   [[ -f "${STATE}/base.qcow2" ]] && return 0
   local iso="${STATE}/archlinux-x86_64.iso" options
@@ -166,7 +161,6 @@ cmd_install() {
   log_info "Running install.sh $* (log: ${STATE}/install.log)"
   guest "bash ~/Personal/dev/arch/install.sh ${*@Q}" 2>&1 | tee "${STATE}/install.log" || status=$?
   (( status == 0 )) || log_warn "install.sh exited with ${status}"
-  # The setup turns on a firewall that blocks incoming connections, including ours.
   guest 'sudo ufw allow 22/tcp &>/dev/null' || true
   stop_vm
   start_vm

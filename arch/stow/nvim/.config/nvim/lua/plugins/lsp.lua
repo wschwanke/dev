@@ -36,8 +36,6 @@ return {
         },
         virtual_text = { source = "if_many", spacing = 2 },
       },
-      -- Language files under lua/languages/ extend these tables. `tools` holds
-      -- non-LSP Mason package names (formatters/linters) to auto-install.
       servers = {},
       setup = {},
       tools = {},
@@ -61,7 +59,6 @@ return {
             vim.keymap.set(mode, lhs, rhs, { buffer = event.buf, desc = "LSP: " .. desc })
           end
 
-          -- Neovim puts no size limit on these floats; long docs scroll instead.
           local float = { max_width = 80, max_height = 20 }
           map("n", "K", function()
             vim.lsp.buf.hover(float)
@@ -70,7 +67,6 @@ return {
             vim.lsp.buf.signature_help(float)
           end, "Signature Help")
 
-          -- gd / gr / gI / gD / gy are global Snacks picker maps (lua/plugins/snacks.lua).
           map("n", "<leader>lt", function()
             Snacks.picker.lsp_type_definitions()
           end, "[T]ype Definition")
@@ -88,12 +84,10 @@ return {
             local on = vim.diagnostic.config().virtual_lines
             vim.diagnostic.config({
               virtual_text = on and true or false,
-              -- 'wrap' is off, so wrap long messages instead of scrolling them sideways.
               virtual_lines = not on and { overflow = "wrap" } or false,
             })
           end, "Toggle [V]irtual Lines")
 
-          -- Code lenses stay hidden until enabled; `<leader>lc` / `grx` run them.
           if client:supports_method("textDocument/codeLens") then
             vim.lsp.codelens.enable(true, { bufnr = event.buf })
           end
@@ -132,9 +126,6 @@ return {
 
           server.capabilities = vim.tbl_deep_extend("force", capabilities, server.capabilities or {})
 
-          -- A setup[name] hook either mutates `server` and returns nothing (we
-          -- then run the default enable), or returns true to take over setup
-          -- entirely (e.g. roslyn.nvim needs its own init path).
           local setup = opts.setup[name]
           local skip_default = setup and setup(name, server) == true
 

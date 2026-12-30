@@ -4,8 +4,6 @@ return {
     opts = {
       servers = {
         clangd = {
-          -- clangd ships with the Arch `clang` package, not Mason. System clangd
-          -- matches the system compiler's resource dir and headers.
           mason = false,
           cmd = {
             "clangd",

@@ -3,11 +3,6 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
-        -- ols, odinfmt and odin are source builds symlinked into ~/.local/bin
-        -- (~/Tools/ols, ~/Tools/Odin) so ols always matches the compiler; keep
-        -- Mason from installing (and PATH-shadowing) its own copy. ols finds
-        -- `builtin/` next to its resolved binary and the core collection via
-        -- `odin root`, so no extra env is needed.
         ols = {
           mason = false,
           cmd = { "ols" },

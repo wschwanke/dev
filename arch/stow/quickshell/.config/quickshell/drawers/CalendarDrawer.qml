@@ -4,7 +4,6 @@ import Quickshell.Services.Mpris
 import ".."
 import "../components"
 
-// Centered Hollow Date, Calendar, World Clocks & Media Player drawer.
 HollowDrawer {
     id: root
 
@@ -64,7 +63,6 @@ HollowDrawer {
         anchors.right: parent.right
         spacing: Theme.space4
 
-        // Month Header
         RowLayout {
             Layout.fillWidth: true
             Text {
@@ -89,7 +87,6 @@ HollowDrawer {
             }
         }
 
-        // Weekday labels + day grid
         GridLayout {
             Layout.fillWidth: true
             columns: 7
@@ -136,7 +133,6 @@ HollowDrawer {
             }
         }
 
-        // World clocks
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
 
         RowLayout {
@@ -183,7 +179,6 @@ HollowDrawer {
             }
         }
 
-        // Active MPRIS Media Player card
         Rectangle {
             visible: root.activePlayer !== null
             Layout.fillWidth: true

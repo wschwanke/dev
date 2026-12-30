@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-# Runs inside the VM after the post-install reboot, over SSH as the installed user.
-
 export XDG_RUNTIME_DIR="/run/user/${UID}"
 export PATH="${HOME}/.local/bin:${PATH}"
 FAILED=0

@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Text button for the capture toolbar.
 Rectangle {
     id: root
 

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Link helper binaries, stow dotfiles safely, clone Neovim config if set,
-# and apply the default shared color theme.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 load_config
@@ -14,7 +11,6 @@ BACKUP_DIR="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
 mkdir -p "$BIN_DIR"
 
-# --- Link repo helper scripts into ~/.local/bin ------------------------------
 log_info "Linking xtm-* helper scripts into ${BIN_DIR}..."
 for helper_path in "${ARCH_ROOT}/bin"/xtm-*; do
   [[ -f "$helper_path" ]] || continue
@@ -22,11 +18,9 @@ for helper_path in "${ARCH_ROOT}/bin"/xtm-*; do
   ln -sfn "$helper_path" "${BIN_DIR}/$(basename "$helper_path")"
 done
 
-# --- Ensure ~/.config/theme presets exist ------------------------------------
 mkdir -p "${HOME}/.config/theme"
 ln -sfn "${ARCH_ROOT}/themes" "${HOME}/.config/theme/source"
 
-# --- Stow packages (backing up any conflicts first) --------------
 # True for links stow can manage itself: relative links that resolve into STOW_DIR.
 is_stow_link() {
   [[ "$(readlink "$1")" != /* && "$(readlink -m "$1")" == "$(readlink -f "$STOW_DIR")"/* ]]
@@ -42,8 +36,6 @@ backup_conflicts() {
     IFS='/' read -r -a parts <<< "$rel"
     path=""
 
-    # Walk down from $HOME and stop at the first thing that isn't a real directory, so files are
-    # never moved through a symlinked parent (which would take them out of the link's target).
     for part in "${parts[@]}"; do
       path="${path:+${path}/}${part}"
       target="${HOME}/${path}"
@@ -76,7 +68,6 @@ STOW_PACKAGES=()
 for dir in "${STOW_DIR}"/*; do
   [[ -d "$dir" ]] || continue
   pkg="$(basename "$dir")"
-  # Skip stow/nvim if NVIM_CONFIG_REPO is configured
   if [[ "$pkg" == "nvim" && -n "${NVIM_CONFIG_REPO:-}" ]]; then
     continue
   fi
@@ -89,7 +80,6 @@ for pkg in "${STOW_PACKAGES[@]}"; do
   stow --no-folding --restow --dir="$STOW_DIR" --target="$HOME" "$pkg"
 done
 
-# --- Link this machine's Hyprland overrides (hosts/<hostname>/hypr.lua) -------
 HOST_HYPR="$(host_dir)/hypr.lua"
 HOST_HYPR_LINK="${HOME}/.config/hypr/host.lua"
 if [[ -f "$HOST_HYPR" ]]; then
@@ -99,7 +89,6 @@ elif [[ -L "$HOST_HYPR_LINK" ]]; then
   rm "$HOST_HYPR_LINK"
 fi
 
-# --- Neovim external config repo (if configured) -----------------------------
 if [[ -n "${NVIM_CONFIG_REPO:-}" ]]; then
   NVIM_TARGET="${HOME}/.config/nvim"
   if [[ -d "${NVIM_TARGET}/.git" ]]; then
@@ -113,7 +102,6 @@ if [[ -n "${NVIM_CONFIG_REPO:-}" ]]; then
   fi
 fi
 
-# --- Apply shared color theme (keep the current one on re-runs) --------------
 if [[ -f "${HOME}/.config/theme/current.json" ]]; then
   log_info "Re-rendering the current theme..."
   "${ARCH_ROOT}/bin/xtm-theme-apply" --reload

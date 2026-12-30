@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Hollow Quick Settings 56px 2-line toggle tile (matches board 04 Quick Settings).
 Rectangle {
     id: root
 

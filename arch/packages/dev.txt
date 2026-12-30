@@ -1,11 +1,9 @@
-# Editors, compilers, runtimes, containers, cloud/git CLIs (Arch official repos)
 neovim
 tree-sitter-cli
 lua51
 luarocks
 lazygit
 
-# Runtimes & Toolchains
 mise
 rustup
 clang
@@ -15,17 +13,14 @@ cmake
 ninja
 python
 
-# Containers (rootless Podman + Docker CLI compatibility)
 podman
 podman-compose
 podman-docker
 
-# Cloud & Git Forge CLIs
 azure-cli
 github-cli
 glab
 
-# Code search, script linting/formatting & QML LSP
 ast-grep
 shellcheck
 shfmt

@@ -5,9 +5,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow Tools drawer (Board 09):
-// Focus Timer (5/15/25 min presets; live badge in TopBar while running)
-// + persistent To-Do checklist stored in ~/.local/state/hollow-todos.json.
 HollowDrawer {
     id: root
 
@@ -72,7 +69,6 @@ HollowDrawer {
         anchors.right: parent.right
         spacing: Theme.space4
 
-        // --- Focus Timer section ---------------------------------------------
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space2
@@ -159,7 +155,6 @@ HollowDrawer {
                 }
             }
 
-            // Quick duration presets (5 / 15 / 25 min)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.space2
@@ -194,7 +189,6 @@ HollowDrawer {
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.border }
 
-        // --- To-Do checklist section -----------------------------------------
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space2
@@ -223,7 +217,6 @@ HollowDrawer {
                 }
             }
 
-            // Add task input
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 34
@@ -260,7 +253,6 @@ HollowDrawer {
                 }
             }
 
-            // Checklist items
             Repeater {
                 model: root.todos
                 delegate: Rectangle {

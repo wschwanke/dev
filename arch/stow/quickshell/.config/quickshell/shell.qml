@@ -3,12 +3,9 @@ import Quickshell
 import Quickshell.Io
 import "drawers"
 
-// Everforest Hollow Quickshell entrypoint.
-// Live-themed via ~/.config/theme/current.json (Theme.qml).
 ShellRoot {
     id: root
 
-    // Per-monitor Hollow top bar + optional 10px hollow bezel frame
     Variants {
         model: Quickshell.screens
 
@@ -19,7 +16,6 @@ ShellRoot {
         }
     }
 
-    // Shell drawers & overlays
     QuickSettingsDrawer {}
     CalendarDrawer {}
     NotificationsDrawer {}
@@ -37,7 +33,6 @@ ShellRoot {
     OsdPopup {}
     PolkitOverlay {}
 
-    // IPC handlers for Hyprland keybindings (`qs ipc call ...`)
     IpcHandler {
         target: "launcher"
         function toggle(): void { ShellState.toggleLauncher(); }

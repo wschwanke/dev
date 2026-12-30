@@ -1,5 +1,3 @@
--- Per-language knowledge: which treesitter nodes are functions, where the doc block goes,
--- what an existing doc looks like, and how the model is told to format its answer.
 local ts = require("utils.docgen.treesitter")
 
 local M = {}
@@ -24,23 +22,14 @@ local M = {}
 
 local text = ts.text
 
--- Shared anti-narration rule. format.lua also repeats it (as the litmus test) in the user message
--- right after the declaration, so keep this one short.
 local NO_NARRATION = "Write only sentences that stay true if the body were reimplemented differently; no step-by-step narration."
 
--- Shared anti-restatement rule for @param/## Parameters/---@param lines.
 local PARAM_RULE = "In parameter descriptions, say what the value means or constrains; never merely restate the name or type."
 
----@param node TSNode
----@param name string
----@return TSNode?
 local function field(node, name)
   return node:field(name)[1]
 end
 
----@param node TSNode
----@param t string
----@return TSNode?
 local function child_of_type(node, t)
   for child in node:iter_children() do
     if child:type() == t then
@@ -64,7 +53,6 @@ local function set_of(list)
   return out
 end
 
--- Root-level children whose text starts with one of the given keywords -> their first line.
 local function root_lines_starting_with(root, bufnr, keywords)
   local out = {}
   for child in root:iter_children() do
@@ -81,7 +69,6 @@ local function root_lines_starting_with(root, bufnr, keywords)
   return out
 end
 
--- Leading run of lines matching `pattern`, starting at the first match.
 local function extract_run(lines, pattern)
   local first
   for i, l in ipairs(lines) do
@@ -100,7 +87,6 @@ local function extract_run(lines, pattern)
   return vim.list_slice(lines, first, last)
 end
 
--- Block from the first line matching `open` through the first following line matching `close`.
 local function extract_block(lines, open, close)
   local first
   for i, l in ipairs(lines) do
@@ -119,10 +105,6 @@ local function extract_block(lines, open, close)
   end
   return nil
 end
-
--- ---------------------------------------------------------------------------
--- JavaScript / TypeScript (shared ecma grammar shapes)
--- ---------------------------------------------------------------------------
 
 local JS_FN = set_of({
   "function_declaration",
@@ -147,7 +129,6 @@ local function js_is_function(node)
     return value ~= nil and JS_FN_VALUE[value:type()] == true
   end
   if t == "export_statement" then
-    -- `export default () => {}`
     local value = field(node, "value")
     return value ~= nil and JS_FN_VALUE[value:type()] == true
   end
@@ -184,7 +165,6 @@ local function js_name(node, bufnr)
   return name and text(name, bufnr) or nil
 end
 
--- Class-method decorators are *siblings* preceding the method; step above them.
 local function js_top(anchor)
   local cur = anchor
   while true do
@@ -270,10 +250,6 @@ local typescript = vim.tbl_extend("force", javascript, {
   }, " "),
 })
 
--- ---------------------------------------------------------------------------
--- Elixir
--- ---------------------------------------------------------------------------
-
 local EX_DEF = set_of({ "def", "defp", "defmacro", "defmacrop", "defguard", "defguardp", "defdelegate" })
 local EX_MODULE = set_of({ "defmodule", "defprotocol", "defimpl" })
 local EX_IMPORT = set_of({ "use", "alias", "import", "require" })
@@ -294,7 +270,6 @@ local function ex_is_def(node, bufnr)
   return target ~= nil and EX_DEF[target] == true
 end
 
--- `@name ...` module attribute -> "name"
 local function ex_attr(node, bufnr)
   if node:type() ~= "unary_operator" or text(node, bufnr):sub(1, 1) ~= "@" then
     return nil
@@ -307,12 +282,12 @@ local function ex_attr(node, bufnr)
 end
 
 local function ex_def_name(call, bufnr)
-  local args = child_of_type(call, "arguments") -- `arguments` is a plain child here, not a field
+  local args = child_of_type(call, "arguments")
   local head = args and args:named_child(0)
   if not head then
     return nil
   end
-  if head:type() == "binary_operator" then -- `def f(x) when guard`
+  if head:type() == "binary_operator" then
     head = field(head, "left")
   end
   if not head then
@@ -327,8 +302,6 @@ local function ex_def_name(call, bufnr)
   return nil
 end
 
--- First clause of the function: walk back over sibling clauses with the same name and any
--- attributes/comments sitting between them.
 local function ex_anchor(call, bufnr)
   local name = ex_def_name(call, bufnr)
   local first, cur = call, call
@@ -350,7 +323,6 @@ local function ex_anchor(call, bufnr)
   return first
 end
 
--- Topmost attribute (@spec, @impl, ...) directly above the first clause, excluding @doc itself.
 local function ex_top(anchor, bufnr)
   local cur = anchor
   while true do
@@ -457,7 +429,7 @@ local elixir = {
     end
     local last = first
     local _, quotes = lines[first]:gsub('"""', "")
-    if quotes == 1 then -- heredoc opened on this line; find the closing """
+    if quotes == 1 then
       last = nil
       for j = first + 1, #lines do
         if lines[j]:match('^%s*"""%s*$') then
@@ -477,7 +449,7 @@ local elixir = {
   end,
   system_prompt = function(cfg, ctx)
     local spec_rule
-    if cfg.elixir.spec and not ctx.source:match("@spec%s") then -- keep in sync with extract above
+    if cfg.elixir.spec and not ctx.source:match("@spec%s") then
       spec_rule = 'After the closing """ line, add a single `@spec name(arg_types) :: return_type` line.'
     else
       spec_rule = "Do NOT emit an @spec."
@@ -496,15 +468,9 @@ local elixir = {
   end,
 }
 
--- ---------------------------------------------------------------------------
--- Odin
--- ---------------------------------------------------------------------------
-
 local ODIN_COMMENT = set_of({ "comment", "block_comment" })
 
--- Declarations that get a doc block anywhere they appear...
 local ODIN_DECL = set_of({ "procedure_declaration", "struct_declaration", "enum_declaration", "union_declaration" })
--- ...and ones that only count at file scope, so a cursor on a local `x := 1` still documents the proc.
 local ODIN_TOP_DECL = set_of({ "const_declaration", "var_declaration", "variable_declaration" })
 
 local odin = {
@@ -537,7 +503,7 @@ local odin = {
     return ts.rows_of(ts.prev_contiguous(anchor, type_in(ODIN_COMMENT)))
   end,
   insert_row = function(anchor)
-    return (anchor:start()) -- attributes are children, so this row is already above `@(...)`
+    return (anchor:start())
   end,
   placeholder = function(t)
     return { "/* " .. t .. " */" }
@@ -546,8 +512,6 @@ local odin = {
     return extract_block(lines, "^%s*/%*", "%*/%s*$") or extract_run(lines, "^%s*//")
   end,
   wrap = true,
-  -- A constant/variable whose whole description fits on one line gets `// text` instead of a
-  -- three-line block. Multi-line descriptions and all other declarations keep the block.
   finalize = function(lines, ctx)
     if not ODIN_TOP_DECL[ctx.kind] then
       return lines
@@ -580,10 +544,6 @@ local odin = {
     "Content lines inside the block are not indented. Do not repeat the code.",
   }, " "),
 }
-
--- ---------------------------------------------------------------------------
--- Lua
--- ---------------------------------------------------------------------------
 
 local function lua_is_function(node)
   local t = node:type()
@@ -676,10 +636,6 @@ local lua = {
     "Do not repeat the code.",
   }, " "),
 }
-
--- ---------------------------------------------------------------------------
--- Generic fallback: nvim-treesitter-textobjects' @function.outer + 'commentstring'
--- ---------------------------------------------------------------------------
 
 ---@param bufnr integer
 ---@return docgen.LangSpec?, string?

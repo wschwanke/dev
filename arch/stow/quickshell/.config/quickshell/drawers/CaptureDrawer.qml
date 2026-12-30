@@ -5,9 +5,6 @@ import Quickshell.Wayland
 import ".."
 import "../components"
 
-// Hollow Screenshot & Recording Toolbar (Board 11, SUPER+Shift+S).
-// Region or Full screen, optional 3s delay, saves to ~/Pictures/Screenshots AND copies to clipboard.
-// Recordings go to ~/Videos/Recordings (bin/xtm-record).
 PanelWindow {
     id: root
 

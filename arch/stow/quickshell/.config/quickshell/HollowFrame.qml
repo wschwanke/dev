@@ -3,14 +3,10 @@ import Quickshell
 import Quickshell.Wayland
 import "components"
 
-// The signature Everforest Hollow outer bezel:
-// 10px left, right, and bottom strips in Theme.bgDim plus four concave
-// 10px rounded corners framing the desktop viewport beneath the 32px top bar.
 Scope {
     id: root
     required property var screen
 
-    // Left bezel strip (with top-left & bottom-left concave fillets)
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen
@@ -22,7 +18,6 @@ Scope {
         color: Theme.bgDim
     }
 
-    // Right bezel strip
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen
@@ -34,7 +29,6 @@ Scope {
         color: Theme.bgDim
     }
 
-    // Bottom bezel strip
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen
@@ -46,7 +40,6 @@ Scope {
         color: Theme.bgDim
     }
 
-    // Four non-interactive inverted corner fillets sitting inside the frame corners
     PanelWindow {
         visible: Theme.hollowFrame
         screen: root.screen

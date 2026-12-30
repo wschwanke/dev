@@ -8,10 +8,6 @@ import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "components"
 
-// 32px Hollow top bar matching the Everforest Hollow design:
-// Left: Workspaces 1..10 (20px accent circle on focused, bold occupied, muted empty)
-// Center: Date & bold clock (+ subtle media indicator) -> Calendar/Media drawer
-// Right: Collapsible SystemTray chevron + status icons (Network, Volume, Battery, Bell, Settings, Power)
 PanelWindow {
     id: bar
 
@@ -28,7 +24,6 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: Theme.bgDim
 
-    // Helper: check workspace state on Hyprland
     function workspaceObj(id) {
         const list = Hyprland.workspaces.values;
         for (let i = 0; i < list.length; i++) {
@@ -45,7 +40,6 @@ PanelWindow {
         return workspaceObj(id) !== null;
     }
 
-    // Active MPRIS player if any
     readonly property var activePlayer: {
         const players = Mpris.players.values;
         for (let i = 0; i < players.length; i++) {
@@ -59,7 +53,6 @@ PanelWindow {
         anchors.leftMargin: Theme.frameWidth
         anchors.rightMargin: Theme.frameWidth
 
-        // --- LEFT: Workspaces 1..10 ------------------------------------------
         Row {
             id: workspacesRow
             anchors.left: parent.left
@@ -112,12 +105,10 @@ PanelWindow {
             }
         }
 
-        // --- CENTER: Clock, Date & Media trigger -----------------------------
         Row {
             anchors.centerIn: parent
             spacing: 6
 
-            // Screen recording badge (click to stop)
             BarButton {
                 visible: ShellState.recording
                 onClicked: ShellState.stopRecording()
@@ -140,7 +131,6 @@ PanelWindow {
                 }
             }
 
-            // Active Focus Timer badge (Board 09: shows in bar while running)
             BarButton {
                 visible: ShellState.timerRunning
                 active: ShellState.activeDrawer === "tools"
@@ -164,7 +154,6 @@ PanelWindow {
                 }
             }
 
-            // Optional playing indicator pill
             BarButton {
                 visible: bar.activePlayer !== null && bar.activePlayer.isPlaying
                 active: ShellState.activeDrawer === "calendar"
@@ -227,7 +216,6 @@ PanelWindow {
                 }
             }
 
-            // Subtle weather indicator (hidden automatically when offline)
             BarButton {
                 visible: ShellState.weatherText.length > 0
                 onClicked: ShellState.openSettings("datetime")
@@ -250,13 +238,11 @@ PanelWindow {
             }
         }
 
-        // --- RIGHT: Collapsible System Tray + Status Controls ----------------
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
-            // Tray collapse/expand chevron (only shown if tray items exist)
             BarButton {
                 visible: SystemTray.items.values.length > 0
                 onClicked: ShellState.trayExpanded = !ShellState.trayExpanded
@@ -269,7 +255,6 @@ PanelWindow {
                 }
             }
 
-            // Animated collapsible tray strip
             Item {
                 id: trayClip
                 height: 24
@@ -303,7 +288,6 @@ PanelWindow {
                 }
             }
 
-            // Launcher icon
             BarButton {
                 active: ShellState.launcherOpen
                 onClicked: ShellState.toggleLauncher()
@@ -315,7 +299,6 @@ PanelWindow {
                 }
             }
 
-            // Tools (Focus timer & To-do)
             BarButton {
                 active: ShellState.activeDrawer === "tools"
                 onClicked: ShellState.toggleDrawer("tools")
@@ -327,7 +310,6 @@ PanelWindow {
                 }
             }
 
-            // System monitor
             BarButton {
                 active: ShellState.activeDrawer === "system"
                 onClicked: ShellState.toggleDrawer("system")
@@ -339,7 +321,6 @@ PanelWindow {
                 }
             }
 
-            // Network indicator
             BarButton {
                 active: ShellState.activeDrawer === "quick"
                 onClicked: ShellState.toggleDrawer("quick")
@@ -357,7 +338,6 @@ PanelWindow {
                 }
             }
 
-            // Volume indicator (scroll adjusts volume + triggers OSD)
             BarButton {
                 active: ShellState.activeDrawer === "quick"
                 onClicked: ShellState.toggleDrawer("quick")
@@ -376,7 +356,6 @@ PanelWindow {
                 }
             }
 
-            // Battery indicator (laptops only)
             BarButton {
                 visible: ShellState.hasBattery
                 active: ShellState.activeDrawer === "quick"
@@ -413,7 +392,6 @@ PanelWindow {
                 }
             }
 
-            // Notifications bell (with unread badge dot)
             BarButton {
                 active: ShellState.activeDrawer === "notifications"
                 onClicked: ShellState.toggleDrawer("notifications")
@@ -440,7 +418,6 @@ PanelWindow {
                 }
             }
 
-            // Settings button
             BarButton {
                 active: ShellState.activeDrawer === "settings"
                 onClicked: ShellState.openSettings("appearance")
@@ -453,7 +430,6 @@ PanelWindow {
                 }
             }
 
-            // Power / Session button
             BarButton {
                 active: ShellState.activeDrawer === "session"
                 onClicked: ShellState.toggleDrawer("session")

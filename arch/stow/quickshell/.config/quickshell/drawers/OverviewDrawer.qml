@@ -4,8 +4,6 @@ import Quickshell.Hyprland
 import ".."
 import "../components"
 
-// Hollow Workspace Overview & Window Switcher (Board 10, SUPER+Tab).
-// Displays workspaces 1..10 with their active window titles; click any workspace or window to jump.
 HollowDrawer {
     id: root
 

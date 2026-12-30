@@ -1,4 +1,3 @@
-# Interactive zsh entrypoint (Omarchy-inspired modular layout)
 [[ $- != *i* ]] && return
 
 ZSH_CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
@@ -9,7 +8,6 @@ ZSH_CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
 [[ -f "${ZSH_CONF_DIR}/aliases.zsh" ]]     && source "${ZSH_CONF_DIR}/aliases.zsh"
 [[ -f "${ZSH_CONF_DIR}/completions.zsh" ]] && source "${ZSH_CONF_DIR}/completions.zsh"
 
-# Optional machine-local overrides (untracked)
 [[ -f "${HOME}/.zshrc.local" ]] && source "${HOME}/.zshrc.local"
 
 # Plugins (syntax highlighting MUST be sourced last so it wraps all ZLE widgets)

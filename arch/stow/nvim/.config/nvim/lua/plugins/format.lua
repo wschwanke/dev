@@ -47,7 +47,6 @@ return {
     },
   },
   {
-    -- Mason packages for the formatters above (see `tools` in lua/plugins/lsp.lua).
     "neovim/nvim-lspconfig",
     opts = { tools = { "stylua", "shfmt", "csharpier" } },
   },

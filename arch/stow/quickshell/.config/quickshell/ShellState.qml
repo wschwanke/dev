@@ -9,12 +9,9 @@ import Quickshell.Services.UPower
 import Quickshell.Bluetooth
 import Quickshell.Networking
 
-// Central reactive shell state: drawers, launcher, OSD, notifications,
-// Wi-Fi/network, brightness, night light, and audio helpers.
 Singleton {
     id: root
 
-    // Active top-bar drawer: "", "quick", "calendar", "notifications", "session", "settings", "system", "tools", "clipboard", "shortcuts", "wallpaper"
     property string activeDrawer: ""
     property string settingsTab: "appearance"
     property bool launcherOpen: false
@@ -26,23 +23,19 @@ Singleton {
     property int toastTimeoutMs: 5000
     property string weatherText: ""
 
-    // Focus timer state (shown in TopBar while active)
     property bool timerRunning: false
     property int timerRemaining: 1500
     readonly property string timerDisplay: formatClock(timerRemaining)
 
-    // Screen recording (bin/xtm-record, which reports back through the shell IPC handler)
     property bool recording: false
     property int recordingSeconds: 0
     readonly property string recordingDisplay: formatClock(recordingSeconds)
 
-    // Network telemetry (refreshed via nmcli)
     property bool wifiEnabled: true
-    property string networkType: "none"   // "wifi", "ethernet", "none"
+    property string networkType: "none"
     property string networkName: "Disconnected"
     property int wifiSignal: 0
 
-    // Wi-Fi networks & connecting (native NetworkManager backend; scans while Settings > Network is open)
     readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var wifiNetworks: {
         if (!wifiDevice) return [];
@@ -51,26 +44,22 @@ Singleton {
             .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
             .slice(0, 12);
     }
-    property QtObject wifiTarget: null    // network being connected to
+    property QtObject wifiTarget: null
     property bool wifiPasswordNeeded: false
     property string wifiMessage: ""
 
-    // Brightness telemetry (laptop backlights via brightnessctl)
     property bool hasBrightness: false
     property real brightness: 1.0
 
-    // OSD overlay state
     property bool osdVisible: false
     property string osdIcon: "󰕾"
     property string osdLabel: "Volume"
     property real osdValue: 0.0
 
-    // Notification server state
     property var notificationHistory: []
     property var activeToasts: []
     readonly property int unreadCount: notificationHistory.length
 
-    // PipeWire default sink & source (microphone) bindings
     readonly property var audioSink: Pipewire.defaultAudioSink
     readonly property real volume: (audioSink && audioSink.audio) ? audioSink.audio.volume : 0.0
     readonly property bool muted: (audioSink && audioSink.audio) ? audioSink.audio.muted : false
@@ -79,13 +68,11 @@ Singleton {
     readonly property real micVolume: (audioSource && audioSource.audio) ? audioSource.audio.volume : 0.0
     readonly property bool micMuted: (audioSource && audioSource.audio) ? audioSource.audio.muted : false
 
-    // UPower battery binding
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: battery ? battery.isLaptopBattery : false
     readonly property int batteryPercent: battery ? Math.round(battery.percentage * 100) : 100
     readonly property bool batteryCharging: battery ? (battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged) : false
 
-    // Bluetooth adapter binding
     readonly property var btAdapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: btAdapter ? btAdapter.enabled : false
 
@@ -244,11 +231,9 @@ Singleton {
     }
 
     function runDetached(cmd) {
-        // Not a shared Process: that would queue this behind whatever it is still running.
         Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
-    // Runs in its own systemd scope, so the app isn't tied to this shell's service.
     function launch(command) {
         Quickshell.execDetached(["uwsm", "app", "--"].concat(command));
     }
@@ -287,7 +272,6 @@ Singleton {
         timerRemaining = 1500;
     }
 
-    // Closing a notification tells the sender and, through its closed signal, removes it from both lists.
     function dismissNotification(id) {
         const item = notificationHistory.concat(activeToasts).find(n => n.id === id);
         if (item) item.ref.dismiss();
@@ -304,7 +288,6 @@ Singleton {
         activeToasts = activeToasts.filter(n => n.id !== id);
     }
 
-    // Transient notifications are never kept in history, so they end with their toast.
     function retireToasts(items) {
         for (const item of items) {
             if (item.ref.transient) item.ref.expire();
@@ -365,7 +348,6 @@ Singleton {
         onTriggered: root.refreshSystemState()
     }
 
-    // Desktop Notification Server
     NotificationServer {
         id: notifServer
         bodySupported: true
@@ -376,7 +358,6 @@ Singleton {
             if (n.transient && root.doNotDisturb) return;
             n.tracked = true; // untracked notifications are closed as soon as this handler returns
 
-            // Views read text and actions from ref, so in-place updates from the sender show up.
             const item = { id: n.id, time: Qt.formatTime(new Date(), "HH:mm"), ref: n };
             n.closed.connect(() => root.forgetNotification(item.id));
 
@@ -407,7 +388,6 @@ Singleton {
         }
     }
 
-    // External command runners
     Process {
         id: netStatusProc
         command: ["sh", "-c", "wifi=$(nmcli radio wifi 2>/dev/null || echo disabled); active=$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | grep ':connected:' | head -n1); printf '%s|%s\n' \"$wifi\" \"$active\""]
@@ -480,7 +460,6 @@ Singleton {
     Process { id: nightLightProc }
     Process { id: copyProc }
 
-    // A recording outlives a shell restart, so pick it up again.
     Process {
         id: recordingCheckProc
         command: ["sh", "-c", "systemctl --user is-active --quiet xtm-record.service && echo $(($(date +%s) - $(date -d \"$(systemctl --user show -P ActiveEnterTimestamp xtm-record.service)\" +%s)))"]

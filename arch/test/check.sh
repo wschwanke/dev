@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Static checks that install nothing: scripts, package names, themes, Hyprland config, systemd units.
-# Runs on any Arch system and in CI. A check is skipped when its tool isn't installed.
-
 ARCH_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 export ARCH_ROOT
 # shellcheck source=../lib/common.sh
@@ -50,7 +47,7 @@ repo_packages() {
   local -a pkgs
   mapfile -t pkgs < <(for list in packages/{base,desktop,dev}.txt hosts/*/packages.txt; do read_pkg_list "$list"; done)
   (( ${#pkgs[@]} > 0 )) || return 1
-  pacman -Si "${pkgs[@]}" >/dev/null # names each missing package on stderr
+  pacman -Si "${pkgs[@]}" >/dev/null
 }
 
 aur_packages() {
@@ -99,7 +96,6 @@ hyprland_config() {
 
 units() {
   local output
-  # Units from packages that aren't installed here can't be checked, only our own files.
   output="$(XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$TMP}" systemd-analyze --user verify --recursive-errors=no stow/systemd/.config/systemd/user/*.{service,target} 2>&1 |
     grep -vE 'is not executable: No such file|Unit .* not found' || true)"
   printf '%s\n' "$output"

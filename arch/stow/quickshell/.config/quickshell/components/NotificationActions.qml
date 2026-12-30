@@ -1,7 +1,6 @@
 import QtQuick
 import ".."
 
-// Buttons for a notification's actions ("default" is the click on the notification itself).
 Flow {
     id: root
 

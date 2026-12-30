@@ -1,13 +1,6 @@
--- There is no ini language server and no ini formatter in Mason or conform's
--- builtins, so formatting is a small pure-Lua pass: dedent sections/keys,
--- normalise `key = value` spacing, strip trailing whitespace, collapse blank
--- runs, and keep comments verbatim.
-
----@param lines string[]
----@return string[]
 local function format_ini(lines)
   local out = {}
-  local prev = "start" -- start | blank | comment | section | kv | cont | other
+  local prev = "start"
 
   local function push(kind, text)
     out[#out + 1] = text
@@ -47,7 +40,6 @@ local function format_ini(lines)
     end
   end
 
-  -- Drop a trailing blank line; conform adds the final newline itself.
   if out[#out] == "" then
     out[#out] = nil
   end
@@ -64,7 +56,6 @@ return {
       },
       formatters = {
         ini_fmt = {
-          -- conform.LuaFormatterConfig: pure-Lua, no binary.
           format = function(_, _, lines, callback)
             callback(nil, format_ini(lines))
           end,

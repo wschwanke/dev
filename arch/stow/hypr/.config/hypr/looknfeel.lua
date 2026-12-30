@@ -1,5 +1,3 @@
--- Look, feel, layout, and animations (colors come from the generated theme file)
-
 hl.config({
   general = {
     gaps_in = 4,

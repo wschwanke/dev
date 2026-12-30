@@ -1,6 +1,3 @@
-# Shell aliases & helper functions
-
-# File listing (eza)
 if command -v eza &>/dev/null; then
   alias ls='eza -lh --group-directories-first --icons=auto'
   alias lsa='ls -a'
@@ -8,11 +5,9 @@ if command -v eza &>/dev/null; then
   alias lta='lt -a'
 fi
 
-# Fuzzy finder
 alias ff="fzf --preview 'bat --style=numbers --color=always {}'"
 alias eff='$EDITOR "$(ff)"'
 
-# Zoxide-backed cd
 if command -v zoxide &>/dev/null; then
   alias cd="zd"
   zd() {
@@ -31,7 +26,6 @@ if command -v zoxide &>/dev/null; then
   }
 fi
 
-# Yazi wrapper that changes cwd on exit
 if command -v yazi &>/dev/null; then
   y() {
     local tmp cwd
@@ -48,16 +42,13 @@ open() (
   xdg-open "$@" >/dev/null 2>&1 &
 )
 
-# Navigation
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 
-# Editor & tools
 n() { if (( $# == 0 )); then command nvim .; else command nvim "$@"; fi; }
 alias lg='lazygit'
 
-# Git helpers & aliases
 _git_main_branch() {
   git rev-parse --git-dir &>/dev/null || return
   local ref

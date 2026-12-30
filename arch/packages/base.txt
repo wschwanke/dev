@@ -1,4 +1,3 @@
-# Core system, networking, audio, bluetooth, shell utilities (Arch official repos)
 base-devel
 git
 git-lfs
@@ -11,7 +10,6 @@ pacman-contrib
 kernel-modules-hook
 inotify-tools
 
-# Networking & Bluetooth
 networkmanager
 bluez
 bluez-utils
@@ -21,14 +19,12 @@ ufw
 whois
 wireguard-tools
 
-# Audio (PipeWire)
 pipewire
 pipewire-alsa
 pipewire-pulse
 wireplumber
 alsa-utils
 
-# System & Power
 zram-generator
 power-profiles-daemon
 fwupd
@@ -37,11 +33,9 @@ udiskie
 gvfs-mtp
 gvfs-smb
 
-# Security & Keyring
 gnome-keyring
 libsecret
 
-# Zsh + Starship + Omarchy-style CLI companions
 zsh
 zsh-syntax-highlighting
 zsh-autosuggestions
