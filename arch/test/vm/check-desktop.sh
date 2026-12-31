@@ -25,6 +25,12 @@ bar_visible() { grep -q hollow-topbar <<<"$(in_session hyprctl layers)"; }
 bar_space_reserved() { [[ "$(in_session hyprctl monitors -j | jq -c '.[0].reserved')" == "[10,32,10,10]" ]]; }
 no_config_errors() { [[ -z "$(in_session hyprctl configerrors | grep -v 'no errors')" ]]; }
 shell_restarted() { [[ "$(systemctl --user show -P MainPID quickshell.service)" != "$1" ]] && bar_visible; }
+shell_has_theme_env() {
+  local main_pid
+  main_pid="$(systemctl --user show -P MainPID quickshell.service)"
+  [[ -n "$main_pid" && "$main_pid" != "0" ]] &&
+    grep -qz '^QT_QPA_PLATFORMTHEME=qt6ct$' "/proc/${main_pid}/environ"
+}
 pacman_makes_snapshots() {
   sudo pacman -S --noconfirm less
   [[ "$(sudo snapper -c root list --columns type)" == *pre*post* ]]
@@ -39,11 +45,13 @@ done
 check "top bar on screen" bar_visible
 check "windows don't sit under the bar" bar_space_reserved
 check "no Hyprland config errors" no_config_errors
-check "theme variables reach the shell" bash -c "tr '\\0' '\\n' </proc/$(systemctl --user show -P MainPID quickshell.service)/environ | grep -q '^QT_QPA_PLATFORMTHEME=qt6ct'"
+check "theme variables reach the shell" shell_has_theme_env
 
 pid="$(systemctl --user show -P MainPID quickshell.service)"
-kill -SEGV "$pid"
-sleep 2
+if [[ -n "$pid" && "$pid" != "0" ]]; then
+  kill -SEGV "$pid"
+  sleep 2
+fi
 check "shell restarts after a crash" shell_restarted "$pid"
 check "snapshots around package changes" pacman_makes_snapshots
 check "firewall" bash -c 'sudo ufw status | grep -q "Status: active"'

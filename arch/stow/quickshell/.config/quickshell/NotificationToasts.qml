@@ -7,7 +7,8 @@ import "components"
 PanelWindow {
     id: root
 
-    visible: ShellState.activeToasts.length > 0 && ShellState.activeDrawer !== "notifications"
+    screen: ShellState.activeScreen
+    visible: ShellState.activeToasts.count > 0 && ShellState.activeDrawer !== "notifications"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-toasts"
     exclusionMode: ExclusionMode.Ignore
@@ -19,7 +20,7 @@ PanelWindow {
 
     margins {
         top: Theme.barHeight + 12
-        right: Theme.frameWidth + 12
+        right: (Theme.hollowFrame ? Theme.frameWidth : 0) + 12
     }
 
     implicitWidth: Theme.panelWidth
@@ -36,7 +37,8 @@ PanelWindow {
             model: ShellState.activeToasts
             delegate: Rectangle {
                 id: toastCard
-                required property var modelData
+                required property int notifId
+                readonly property var notif: ShellState.toastObjects[notifId] ?? null
                 Layout.fillWidth: true
                 implicitHeight: innerCol.implicitHeight + 24
                 radius: Theme.radiusMd
@@ -54,13 +56,23 @@ PanelWindow {
                     }
                 }
 
+                Timer {
+                    interval: ShellState.toastTimeoutMs
+                    running: true
+                    onTriggered: ShellState.expireToast(toastCard.notifId)
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        const action = Array.from(modelData.ref?.actions ?? []).find(a => a.identifier === "default");
-                        if (action) action.invoke();
-                        else ShellState.dismissNotification(modelData.id);
+                        const action = Array.from(toastCard.notif?.actions ?? []).find(a => a.identifier === "default");
+                        if (action) {
+                            action.invoke();
+                            ShellState.expireToast(toastCard.notifId);
+                        } else {
+                            ShellState.dismissNotification(toastCard.notifId);
+                        }
                     }
                 }
 
@@ -75,24 +87,36 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: modelData.ref?.appName || "System"
+                            text: toastCard.notif?.appName || "System"
                             font.family: Theme.fontSans
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
                             color: Theme.accent
                             Layout.fillWidth: true
                         }
-                        Text {
-                            text: "󰅖"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
-                            color: Theme.fgMuted
+                        Item {
+                            implicitWidth: 20
+                            implicitHeight: 20
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12
+                                color: closeToastMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                            }
+                            MouseArea {
+                                id: closeToastMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ShellState.dismissNotification(toastCard.notifId)
+                            }
                         }
                     }
 
                     Text {
                         visible: text.length > 0
-                        text: modelData.ref?.summary ?? ""
+                        text: toastCard.notif?.summary ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -103,7 +127,7 @@ PanelWindow {
 
                     Text {
                         visible: text.length > 0
-                        text: modelData.ref?.body ?? ""
+                        text: toastCard.notif?.body ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 12
                         color: Theme.fgMuted
@@ -114,7 +138,7 @@ PanelWindow {
                     }
 
                     NotificationActions {
-                        notification: modelData.ref
+                        notification: toastCard.notif
                         Layout.fillWidth: true
                     }
                 }

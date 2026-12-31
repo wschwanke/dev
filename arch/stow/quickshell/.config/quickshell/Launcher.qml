@@ -7,6 +7,7 @@ import Quickshell.Widgets
 PanelWindow {
     id: root
 
+    screen: ShellState.currentPopupScreen
     visible: ShellState.launcherOpen
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-launcher"

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
@@ -17,14 +18,42 @@ HollowDrawer {
     marginTop: 44
 
     readonly property var accentSwatches: [
-        { name: "Green",  hex: "#a7c080" },
-        { name: "Aqua",   hex: "#83c092" },
-        { name: "Blue",   hex: "#7fbbb3" },
-        { name: "Yellow", hex: "#dbbc7f" },
-        { name: "Orange", hex: "#e69875" },
-        { name: "Red",    hex: "#e67e80" },
-        { name: "Purple", hex: "#d699b6" }
+        { name: "Green",  color: Theme.green },
+        { name: "Aqua",   color: Theme.aqua },
+        { name: "Blue",   color: Theme.blue },
+        { name: "Yellow", color: Theme.yellow },
+        { name: "Orange", color: Theme.orange },
+        { name: "Red",    color: Theme.red },
+        { name: "Purple", color: Theme.purple }
     ]
+
+    property string kbSummary: "Loading input settings..."
+    readonly property bool keyboardTabOpen: root.open && ShellState.settingsTab === "keyboard"
+    onKeyboardTabOpenChanged: if (keyboardTabOpen) inputInfoProc.running = true
+
+    Process {
+        id: inputInfoProc
+        command: [
+            "python3", "-c",
+            "import json, subprocess\n" +
+            "def opt(k):\n" +
+            "  return json.loads(subprocess.check_output(['hyprctl', 'getoption', '-j', 'input:' + k], text=True))\n" +
+            "layout = opt('kb_layout').get('str', '').strip() or 'us'\n" +
+            "kb_opts = opt('kb_options').get('str', '').strip()\n" +
+            "rate = opt('repeat_rate').get('int', 0)\n" +
+            "delay = opt('repeat_delay').get('int', 0)\n" +
+            "nl = opt('numlock_by_default')\n" +
+            "numlock = nl['bool'] if 'bool' in nl else bool(nl.get('int', 0))\n" +
+            "layout_str = f'{layout} ({kb_opts})' if kb_opts else layout\n" +
+            "print(f'Layout: {layout_str}   ·   Repeat: {rate}/s after {delay} ms   ·   NumLock {\"on\" if numlock else \"off\"}')\n"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const line = text.trim();
+                if (line.length > 0) root.kbSummary = line;
+            }
+        }
+    }
 
     readonly property var tabs: [
         { id: "appearance",    icon: "󰏘", label: "Appearance" },
@@ -217,19 +246,19 @@ HollowDrawer {
                                 model: root.accentSwatches
                                 delegate: Rectangle {
                                     required property var modelData
-                                    readonly property bool selected: Qt.colorEqual(Theme.accent, modelData.hex)
+                                    readonly property bool selected: Qt.colorEqual(Theme.accent, modelData.color)
 
                                     width: 30
                                     height: 30
                                     radius: 15
-                                    color: modelData.hex
+                                    color: modelData.color
                                     border.width: selected ? 3 : 1
                                     border.color: selected ? Theme.fg : Theme.border
 
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: Theme.setAccent(modelData.hex)
+                                        onClicked: Theme.setAccent(modelData.color)
                                     }
                                 }
                             }
@@ -956,7 +985,7 @@ HollowDrawer {
                             anchors.margins: 12
                             spacing: 4
                             Text { text: "Hyprland input profile (~/.config/hypr/input.lua)"; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.fg }
-                            Text { text: "Layout: us (compose:ins)   ·   Repeat: 49/s after 220 ms   ·   NumLock on"; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.fgMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            Text { text: root.kbSummary; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.fgMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         }
                     }
 

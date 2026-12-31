@@ -14,6 +14,7 @@ PanelWindow {
 
     default property alias content: bodyContainer.data
 
+    screen: ShellState.currentPopupScreen
     visible: open
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-drawer"

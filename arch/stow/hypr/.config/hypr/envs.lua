@@ -19,3 +19,6 @@ hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 -- Default user apps
 hl.env("TERMINAL", "ghostty")
 hl.env("EDITOR", "nvim")
+
+local config_home = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+hl.env("LG_CONFIG_FILE", config_home .. "/lazygit/config.yml," .. config_home .. "/theme/generated/lazygit.yml")

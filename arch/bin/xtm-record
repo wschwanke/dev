@@ -20,7 +20,12 @@ case "${1:-}" in
     target=(-w region -region "$geometry")
     ;;
   screen)
-    target=(-w "$(hyprctl monitors -j | jq -r '.[] | select(.focused).name')")
+    monitor="$(hyprctl monitors -j | jq -r '.[] | select(.focused).name' | head -n1)"
+    if [[ -z "$monitor" || "$monitor" == "null" ]]; then
+      notify-send --urgency=critical "Recording failed" "No focused monitor found"
+      exit 1
+    fi
+    target=(-w "$monitor")
     ;;
   stop)
     exec systemctl --user stop "$UNIT"
@@ -34,13 +39,22 @@ esac
 audio=()
 [[ "${2:-}" == "--audio" ]] && audio=(-a default_output)
 
+escape_systemd() {
+  local s="${1//\\/\\\\}"
+  printf '"%s"' "${s//\"/\\\"}"
+}
+
 mkdir -p "${HOME}/Videos/Recordings"
 file="${HOME}/Videos/Recordings/$(date +%Y-%m-%d-%H%M%S).mp4"
-
-# SIGINT makes the recorder finish writing the file.
-systemd-run --user --quiet --collect --unit="$UNIT" \
-  --property=KillSignal=SIGINT --property=KillMode=mixed \
-  --property="ExecStopPost=$(readlink -f "$0") --finished ${file}" \
-  gpu-screen-recorder "${target[@]}" -f 60 -fallback-cpu-encoding yes "${audio[@]}" -o "$file"
+self="$(readlink -f "$0")"
 
 qs ipc call shell recordingChanged true &>/dev/null || true
+
+# SIGINT makes the recorder finish writing the file.
+if ! systemd-run --user --quiet --collect --unit="$UNIT" \
+  --property=KillSignal=SIGINT --property=KillMode=mixed \
+  --property="ExecStopPost=$(escape_systemd "$self") --finished $(escape_systemd "$file")" \
+  gpu-screen-recorder "${target[@]}" -f 60 -fallback-cpu-encoding yes "${audio[@]}" -o "$file"; then
+  qs ipc call shell recordingChanged false &>/dev/null || true
+  exit 1
+fi

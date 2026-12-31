@@ -41,7 +41,9 @@ fi
 if compgen -G "/sys/bus/pci/devices/*" >/dev/null; then
   for dev in /sys/bus/pci/devices/*; do
     [[ -r "$dev/vendor" && -r "$dev/class" ]] || continue
-    if [[ "$(<"$dev/vendor")" == "0x8086" && "$(<"$dev/class")" == 0x0401* || "$(<"$dev/class")" == 0x0403* ]]; then
+    dev_vendor="$(<"$dev/vendor")"
+    dev_class="$(<"$dev/class")"
+    if [[ "${dev_vendor,,}" == "0x8086" && ( "${dev_class,,}" == 0x0401* || "${dev_class,,}" == 0x0403* ) ]]; then
       if [[ -L "$dev/driver" ]] && [[ "$(readlink "$dev/driver")" == *sof* ]]; then
         PACMAN_HW_PKGS+=(sof-firmware)
         break
@@ -185,7 +187,7 @@ if [[ "$HAS_STEELSERIES" == "true" ]] && command -v rivalcfg &>/dev/null; then
   sudo rivalcfg --update-udev || true
 fi
 
-if [[ "$HAS_INTEL_GPU" == "true" ]] && has_battery && pkg_installed thermald; then
+if has_battery && pkg_installed thermald; then
   sudo systemctl enable thermald.service || true
 fi
 

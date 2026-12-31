@@ -117,12 +117,11 @@ In `drawers/SettingsDrawer.qml`:
 ## Check
 
 ```bash
-/usr/lib/qt6/bin/qmllint <changed files>
+arch/test/check.sh
 quickshell -p arch/stow/quickshell/.config/quickshell
 ```
 
-- `qmllint` prints `unqualified` warnings for existing code. Syntax errors and unknown types are the ones to fix.
-- `arch/test/check.sh` does not check QML.
+- `arch/test/check.sh` runs `qmllint` against `qmldir` and the Quickshell type definitions.
 - The preview needs a running Hyprland session and shows a second bar if a shell is already running.
 - New files reach `~/.config` only after `cd arch && ./install.sh --only=stow`. Edits to existing files are live.
 - Logs: `journalctl --user -u quickshell`

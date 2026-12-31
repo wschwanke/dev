@@ -14,6 +14,7 @@ Scope {
     PanelWindow {
         id: dialogWindow
 
+        screen: ShellState.activeScreen
         visible: agent.isActive && agent.flow !== null
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "hollow-polkit"

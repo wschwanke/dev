@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Install tools
         run: |
-          pacman -Syu --noconfirm --needed git diffutils shellcheck zsh jq python resvg hyprland neovim
+          pacman -Syu --noconfirm --needed git diffutils shellcheck zsh curl jq python resvg hyprland quickshell qt6-declarative neovim emacs-nox
           useradd -m ci
       - uses: actions/checkout@v6
       - run: runuser -u ci -- arch/test/check.sh # Hyprland refuses to run as root

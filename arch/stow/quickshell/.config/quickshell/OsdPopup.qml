@@ -6,6 +6,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
 
+    screen: ShellState.activeScreen
     visible: ShellState.osdVisible
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-osd"

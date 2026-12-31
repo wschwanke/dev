@@ -22,26 +22,44 @@ HollowDrawer {
         "slash": "/", "comma": ",", "mouse:272": "Drag", "mouse:273": "Right-drag"
     })
 
+    function formatKeyBucket(bucket) {
+        const keyPart = bucket.keys.length > 4
+            ? bucket.keys[0] + "–" + bucket.keys[bucket.keys.length - 1]
+            : bucket.keys.join("/");
+        return bucket.mods.concat([keyPart]).join(" + ");
+    }
+
     function parseBinds(binds) {
+        const modDefs = [[64, "Super"], [4, "Ctrl"], [8, "Alt"], [1, "Shift"]];
         const groups = new Map();
         for (const bind of binds) {
-            const split = bind.description.indexOf(": ");
+            const desc = String(bind.description || "");
+            const split = desc.indexOf(": ");
             if (split < 0) continue;
-            const title = bind.description.slice(0, split);
-            const label = bind.description.slice(split + 2);
+            const rawKey = String(bind.key || "");
+            if (rawKey.length === 0) continue;
+            const title = desc.slice(0, split);
+            const label = desc.slice(split + 2);
             if (!groups.has(title)) groups.set(title, new Map());
             const rows = groups.get(title);
-            if (!rows.has(label)) {
-                const mods = [[64, "Super"], [4, "Ctrl"], [8, "Alt"], [1, "Shift"]];
-                rows.set(label, { mods: mods.filter(m => bind.modmask & m[0]).map(m => m[1]), keys: [] });
+            if (!rows.has(label)) rows.set(label, new Map());
+            const buckets = rows.get(label);
+            const mask = bind.modmask & (64 | 4 | 8 | 1);
+            if (!buckets.has(mask)) {
+                buckets.set(mask, {
+                    mods: modDefs.filter(m => mask & m[0]).map(m => m[1]),
+                    keys: []
+                });
             }
-            rows.get(label).keys.push(root.keyNames[bind.key.toLowerCase()] ?? bind.key.toUpperCase());
+            const keyName = root.keyNames[rawKey.toLowerCase()] ?? rawKey.toUpperCase();
+            const keys = buckets.get(mask).keys;
+            if (!keys.includes(keyName)) keys.push(keyName);
         }
         return Array.from(groups, ([title, rows]) => ({
             title: title,
-            items: Array.from(rows, ([label, row]) => ({
+            items: Array.from(rows, ([label, buckets]) => ({
                 label: label,
-                keys: row.mods.concat(row.keys.length > 4 ? row.keys[0] + "–" + row.keys[row.keys.length - 1] : row.keys.join("/")).join(" + ")
+                keys: Array.from(buckets.values(), b => root.formatKeyBucket(b)).join(" / ")
             }))
         }));
     }

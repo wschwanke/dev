@@ -137,10 +137,12 @@ build_base() {
 
 sync_checkout() {
   log_info "Copying this checkout (with uncommitted changes) into the VM..."
-  git -C "${ARCH_ROOT}/.." ls-files -z --cached --others --exclude-standard -- arch |
+  git -C "${ARCH_ROOT}/.." ls-files -z --cached --others --exclude-standard -- arch skills |
     tar -C "${ARCH_ROOT}/.." --null --ignore-failed-read -T - -cz 2>/dev/null |
     guest 'mkdir -p ~/Personal/dev/new && tar -C ~/Personal/dev/new --warning=no-timestamp -xz && cd ~/Personal/dev &&
-      { [[ ! -d arch ]] || mv arch old; } && mv new/arch arch && rm -rf new old'
+      rm -rf old && mkdir -p old &&
+      for d in arch skills; do [[ ! -d "$d" ]] || mv "$d" "old/$d"; [[ ! -d "new/$d" ]] || mv "new/$d" "$d"; done &&
+      rm -rf new old'
 }
 
 start_vm() {

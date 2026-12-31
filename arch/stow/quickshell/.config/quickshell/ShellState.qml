@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Notifications
@@ -15,6 +16,16 @@ Singleton {
     property string activeDrawer: ""
     property string settingsTab: "appearance"
     property bool launcherOpen: false
+    readonly property var activeScreen: {
+        const focused = Hyprland.focusedMonitor;
+        if (focused) {
+            const match = Quickshell.screens.find(s => s.name === focused.name);
+            if (match) return match;
+        }
+        return Quickshell.screens[0] ?? null;
+    }
+    property var popupScreen: null
+    readonly property var currentPopupScreen: (popupScreen && Quickshell.screens.indexOf(popupScreen) !== -1) ? popupScreen : activeScreen
     property bool trayExpanded: false
     property bool doNotDisturb: false
     property bool nightLightActive: false
@@ -48,7 +59,7 @@ Singleton {
             .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
             .slice(0, 12);
     }
-    property QtObject wifiTarget: null
+    property WifiNetwork wifiTarget: null
     property bool wifiPasswordNeeded: false
     property string wifiMessage: ""
 
@@ -64,8 +75,13 @@ Singleton {
 
     // Notification server state
     property var notificationHistory: []
-    property var activeToasts: []
+    property var toastObjects: ({})
+    readonly property alias activeToasts: activeToastsModel
     readonly property int unreadCount: notificationHistory.length
+
+    ListModel {
+        id: activeToastsModel
+    }
 
     // PipeWire default sink & source (microphone) bindings
     readonly property var audioSink: Pipewire.defaultAudioSink
@@ -103,7 +119,9 @@ Singleton {
 
     function toggleDrawer(name) {
         launcherOpen = false;
-        activeDrawer = (activeDrawer === name) ? "" : name;
+        const next = (activeDrawer === name) ? "" : name;
+        if (next !== "") popupScreen = activeScreen;
+        activeDrawer = next;
         if (activeDrawer === "quick" || activeDrawer === "settings") {
             refreshSystemState();
         }
@@ -111,6 +129,7 @@ Singleton {
 
     function openSettings(tab) {
         launcherOpen = false;
+        popupScreen = activeScreen;
         settingsTab = tab || "appearance";
         activeDrawer = "settings";
         refreshSystemState();
@@ -123,6 +142,7 @@ Singleton {
 
     function toggleLauncher() {
         activeDrawer = "";
+        if (!launcherOpen) popupScreen = activeScreen;
         launcherOpen = !launcherOpen;
     }
 
@@ -282,26 +302,46 @@ Singleton {
         timerRemaining = 1500;
     }
 
+    function removeToastEntry(id) {
+        for (let i = activeToastsModel.count - 1; i >= 0; i--) {
+            if (activeToastsModel.get(i).notifId === id) {
+                activeToastsModel.remove(i);
+            }
+        }
+        const nextMap = Object.assign({}, toastObjects);
+        delete nextMap[id];
+        toastObjects = nextMap;
+    }
+
+    function expireToast(id) {
+        const notif = toastObjects[id];
+        removeToastEntry(id);
+        if (notif && notif.transient) {
+            notif.expire();
+        }
+    }
+
     function dismissNotification(id) {
-        const item = notificationHistory.concat(activeToasts).find(n => n.id === id);
-        if (item) item.ref.dismiss();
+        const histItem = notificationHistory.find(n => n.id === id);
+        const notif = histItem ? histItem.ref : toastObjects[id];
+        if (notif) notif.dismiss();
+        else forgetNotification(id);
     }
 
     function clearNotifications() {
-        for (const item of notificationHistory.concat(activeToasts)) {
-            dismissNotification(item.id);
+        const ids = notificationHistory.map(n => n.id);
+        for (let i = 0; i < activeToastsModel.count; i++) {
+            const tid = activeToastsModel.get(i).notifId;
+            if (!ids.includes(tid)) ids.push(tid);
+        }
+        for (const id of ids) {
+            dismissNotification(id);
         }
     }
 
     function forgetNotification(id) {
         notificationHistory = notificationHistory.filter(n => n.id !== id);
-        activeToasts = activeToasts.filter(n => n.id !== id);
-    }
-
-    function retireToasts(items) {
-        for (const item of items) {
-            if (item.ref.transient) item.ref.expire();
-        }
+        removeToastEntry(id);
     }
 
     function refreshSystemState() {
@@ -378,23 +418,14 @@ Singleton {
                 for (const old of history.slice(30)) old.ref.expire();
             }
             if (!root.doNotDisturb) {
-                const toasts = [item].concat(root.activeToasts);
-                root.activeToasts = toasts.slice(0, 4);
-                root.retireToasts(toasts.slice(4));
-                toastExpireTimer.restart();
-            }
-        }
-    }
-
-    Timer {
-        id: toastExpireTimer
-        interval: root.toastTimeoutMs
-        onTriggered: {
-            if (root.activeToasts.length > 0) {
-                const expired = root.activeToasts.slice(-1);
-                root.activeToasts = root.activeToasts.slice(0, -1);
-                root.retireToasts(expired);
-                if (root.activeToasts.length > 0) restart();
+                const nextMap = Object.assign({}, root.toastObjects);
+                nextMap[item.id] = n;
+                root.toastObjects = nextMap;
+                activeToastsModel.insert(0, { notifId: item.id });
+                while (activeToastsModel.count > 4) {
+                    const droppedId = activeToastsModel.get(activeToastsModel.count - 1).notifId;
+                    root.expireToast(droppedId);
+                }
             }
         }
     }

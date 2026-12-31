@@ -15,5 +15,6 @@ podman build -q -t "$IMAGE" "${ARCH_ROOT}/test/container"
 
 tty=()
 [[ -t 0 ]] && tty=(-it)
-exec podman run --rm "${tty[@]}" --hostname xtm-test -v "${ARCH_ROOT}:/src:ro" --security-opt label=disable "$IMAGE" \
-  bash -c "mkdir -p ~/Personal/dev && cp -r /src ~/Personal/dev/arch && cd ~/Personal/dev/arch && ./install.sh ${*@Q}${SHELL_AFTER}"
+REPO_ROOT="$(cd -- "${ARCH_ROOT}/.." && pwd)"
+exec podman run --rm "${tty[@]}" --hostname xtm-test -v "${REPO_ROOT}:/src:ro" --security-opt label=disable "$IMAGE" \
+  bash -c "mkdir -p ~/Personal/dev && cp -r /src/arch /src/skills ~/Personal/dev/ && cd ~/Personal/dev/arch && ./install.sh ${*@Q}${SHELL_AFTER}"

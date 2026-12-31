@@ -8,6 +8,7 @@ import "../components"
 PanelWindow {
     id: root
 
+    screen: ShellState.currentPopupScreen
     visible: ShellState.activeDrawer === "capture"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-capture"

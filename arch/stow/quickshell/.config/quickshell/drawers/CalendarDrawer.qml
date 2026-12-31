@@ -20,6 +20,28 @@ HollowDrawer {
         displayDate = d;
     }
 
+    function isUsDst(utcMs, stdOffsetHours) {
+        const year = new Date(utcMs).getUTCFullYear();
+        const mar1Day = new Date(Date.UTC(year, 2, 1)).getUTCDay();
+        const secondSunMar = 8 + ((7 - mar1Day) % 7);
+        const dstStart = Date.UTC(year, 2, secondSunMar, 2 - stdOffsetHours, 0, 0);
+
+        const nov1Day = new Date(Date.UTC(year, 10, 1)).getUTCDay();
+        const firstSunNov = 1 + ((7 - nov1Day) % 7);
+        const dstEnd = Date.UTC(year, 10, firstSunNov, 2 - (stdOffsetHours + 1), 0, 0);
+
+        return utcMs >= dstStart && utcMs < dstEnd;
+    }
+
+    function formatZoneTime(d, stdOffsetHours, observeUsDst) {
+        const utcMs = d.getTime();
+        const offset = stdOffsetHours + (observeUsDst && isUsDst(utcMs, stdOffsetHours) ? 1 : 0);
+        const shifted = new Date(utcMs + offset * 3600000);
+        const hh = shifted.getUTCHours();
+        const mm = shifted.getUTCMinutes();
+        return (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+    }
+
     function calendarCells(d) {
         const year = d.getFullYear();
         const month = d.getMonth();
@@ -144,9 +166,9 @@ HollowDrawer {
 
             Repeater {
                 model: [
-                    { label: "UTC", offsetHours: 0 },
-                    { label: "Austin (CT)", offsetHours: -6 },
-                    { label: "New York", offsetHours: -5 }
+                    { label: "UTC", stdOffset: 0, usDst: false, stdAbbr: "", dstAbbr: "" },
+                    { label: "Austin", stdOffset: -6, usDst: true, stdAbbr: "CST", dstAbbr: "CDT" },
+                    { label: "New York", stdOffset: -5, usDst: true, stdAbbr: "EST", dstAbbr: "EDT" }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -160,7 +182,11 @@ HollowDrawer {
                         spacing: 1
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: modelData.label
+                            text: {
+                                if (!modelData.usDst) return modelData.label;
+                                const abbr = root.isUsDst(root.today.getTime(), modelData.stdOffset) ? modelData.dstAbbr : modelData.stdAbbr;
+                                return modelData.label + " (" + abbr + ")";
+                            }
                             font.family: Theme.fontSans
                             font.pixelSize: 11
                             color: Theme.fgMuted
@@ -171,11 +197,7 @@ HollowDrawer {
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                             color: Theme.fg
-                            text: {
-                                const utcMs = root.today.getTime() + root.today.getTimezoneOffset() * 60000;
-                                const tzDate = new Date(utcMs + modelData.offsetHours * 3600000);
-                                return Qt.formatTime(tzDate, "HH:mm");
-                            }
+                            text: root.formatZoneTime(root.today, modelData.stdOffset, modelData.usDst)
                         }
                     }
                 }

@@ -11,13 +11,16 @@ fi
 
 pacman_install snapper
 
-if [[ ! -f /etc/snapper/configs/root ]]; then
+if ! sudo test -f /etc/snapper/configs/root; then
   log_info "Creating the snapper config for /..."
-  if [[ -d /.snapshots ]]; then
+  if sudo btrfs subvolume show /.snapshots &>/dev/null; then
     # The Arch installer may have made and mounted this subvolume, which create-config refuses to reuse.
-    sudo install -Dm640 /usr/share/snapper/config-templates/default /etc/snapper/configs/root
+    sudo install -Dm644 /usr/share/snapper/config-templates/default /etc/snapper/configs/root
     sudo sed -i 's/^SNAPPER_CONFIGS=.*/SNAPPER_CONFIGS="root"/' /etc/conf.d/snapper
   else
+    if sudo test -d /.snapshots; then
+      sudo rmdir /.snapshots
+    fi
     sudo snapper --no-dbus -c root create-config /
   fi
   sudo snapper --no-dbus -c root set-config \

@@ -18,9 +18,9 @@ Quickshell reads `current.json` directly through `Theme.qml`. Other apps use ren
 ## Add a preset
 
 1. Copy the closest `arch/themes/*.json` to `<name>.json`.
-2. Set `name` to the file name, then `displayName`, `mode` (`dark` or `light`) and `nvimTheme`.
+2. Set `name` to the file name, then `displayName`, `mode` (`dark` or `light`), `nvimTheme` and `doomTheme`.
 3. Keep every key in `colors` and `ansi`. Use 6-digit hex.
-4. `nvimTheme` must match a `cond` in `arch/stow/nvim/.config/nvim/lua/config/themes.lua`. Add the plugin there if none does.
+4. `nvimTheme` must match a `cond` in `arch/stow/nvim/.config/nvim/lua/config/themes.lua`, and `doomTheme` must name an installed Doom Emacs theme (add its package in `arch/stow/doom/.config/doom/packages.el` if needed).
 5. Leave `wallpaper` as `""` to use the generated one.
 
 The settings and `--list` pick up the new file without registration.

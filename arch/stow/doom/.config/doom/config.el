@@ -29,10 +29,25 @@
 ;; wasn't installed correctly. Font issues are rarely Doom issues!
 (setq doom-font (font-spec :family "SauceCodePro Nerd Font Mono" :size 18))
 
-;; There are two ways to load a theme. Both assume the theme is installed and
-;; available. You can either set `doom-theme' or manually load a theme with the
-;; `load-theme' function. This is the default:
-(setq doom-theme 'everforest-dark-medium)
+(setq doom-gruvbox-dark-variant "hard"
+      catppuccin-flavor 'mocha)
+
+(defun +load-shared-doom-theme ()
+  (let ((file (expand-file-name "~/.config/theme/current.json")))
+    (or (when (file-readable-p file)
+          (condition-case nil
+              (let* ((json (json-parse-string
+                            (with-temp-buffer
+                              (insert-file-contents file)
+                              (buffer-string))
+                            :object-type 'alist))
+                     (name (alist-get 'doomTheme json)))
+                (when (and (stringp name) (not (string-empty-p name)))
+                  (intern name)))
+            (error nil)))
+        'everforest-dark-medium)))
+
+(setq doom-theme (+load-shared-doom-theme))
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
@@ -85,19 +100,16 @@
 ;; Disable the exit confirmation message
 (setq confirm-kill-emacs nil)
 
-;; Make the search and
+;; Center the cursor line after half-page scrolls and search jumps
 (after! evil
   (defadvice! +evil-recenter-after-scroll-a (&rest _)
-    "Center the cursor line after C-d/C-u, like <C-d>zz in Neovim."
+    "Center the cursor line after C-d/C-u and n/N, like Neovim."
     :after '(evil-scroll-down evil-scroll-up evil-search-next evil-search-previous)
     (evil-scroll-line-to-center nil)))
 
 ;; Gleam
 (use-package! gleam-ts-mode
   :mode (rx ".gleam" eos))
-
-(after! treesit
-  (add-to-list 'auto-mode-alist '("\\.gleam$" . gleam-ts-mode)))
 
 (after! gleam-ts-mode
   (unless (treesit-language-available-p 'gleam)
@@ -112,16 +124,24 @@
   (setf (alist-get 'qmljs treesit-language-source-alist)
         '("https://github.com/yuja/tree-sitter-qmljs")))
 
+(defun +qmlls-shim-dir ()
+  (let ((shim (expand-file-name "~/.local/state/qmlls-shim"))
+        (target (expand-file-name "~/.config/quickshell")))
+    (when (file-directory-p target)
+      (make-directory shim t)
+      (make-symbolic-link target (expand-file-name "qs" shim) t))
+    shim))
+
 (use-package! qml-ts-mode
   :mode "\\.qml\\'"
   :config
   ;; -E: respect QML2_IMPORT_PATH / QML_IMPORT_PATH from the environment
   ;; -I: extra import paths
-(set-eglot-client! 'qml-ts-mode
-                   `("/usr/lib/qt6/bin/qmlls" "-E"
-                     "-I" "/usr/lib/qt6/qml"
-                     "-I" ,(expand-file-name "~/.local/state/qmlls-shim")))
-(add-hook 'qml-ts-mode-hook #'eglot-ensure))
+  (set-eglot-client! 'qml-ts-mode
+                     `("/usr/lib/qt6/bin/qmlls" "-E"
+                       "-I" "/usr/lib/qt6/qml"
+                       "-I" ,(+qmlls-shim-dir)))
+  (add-hook 'qml-ts-mode-hook #'eglot-ensure))
 
 ;; Clipboard
 ;; Kill ring and system clipboard are fully separate, nvim-style.
@@ -179,11 +199,18 @@
   (interactive "<c>")
   (let ((text (+clipboard-get)))
     (unless (or (null text) (string-empty-p text))
-      (let ((evil-this-register nil)
-            (kill-ring (list text))
-            (kill-ring-yank-pointer nil))
-        (setq kill-ring-yank-pointer kill-ring)
-        (evil-paste-after count)))))
+      (cond
+       ((or (minibufferp)
+            (and (bound-and-true-p evil-local-mode)
+                 (memq evil-state '(insert emacs replace))))
+        (dotimes (_ (or count 1))
+          (insert-for-yank text)))
+       (t
+        (let ((register-alist (cons (cons ?\x01 text) register-alist)))
+          (if (and (bound-and-true-p evil-local-mode)
+                   (evil-visual-state-p))
+              (evil-visual-paste count ?\x01)
+            (evil-paste-after count ?\x01))))))))
 
 (map! :leader :desc "Yank to clipboard" "y" #'+yank-to-clipboard)
 

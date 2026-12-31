@@ -15,6 +15,10 @@ for _, path in ipairs(arg) do
     print(("%s: nvimTheme %s matches %d plugins in themes.lua, expected 1"):format(path, vim.inspect(preset.nvimTheme), matches))
     failed = true
   end
+  if type(preset.doomTheme) ~= "string" or preset.doomTheme == "" then
+    print(("%s: missing non-empty doomTheme"):format(path))
+    failed = true
+  end
 end
 
 os.exit(failed and 1 or 0)

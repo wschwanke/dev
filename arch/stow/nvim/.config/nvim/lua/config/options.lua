@@ -1,6 +1,4 @@
 require("config.remote_clipboard").setup()
-vim.g.mapleader = " "
-vim.g.maplocalleader = "\\"
 
 vim.filetype.add({
   extension = {

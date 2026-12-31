@@ -54,6 +54,8 @@
 (package! everforest-themes
   :recipe (:host gitlab :repo "wschwanke/everforest.el"))
 
+(package! catppuccin-theme)
+
 ;; (package! supermaven
 ;;   :recipe (:local-repo "supermaven" :build (:not compile)))
 
@@ -62,10 +64,6 @@
            :repo "gleam-lang/gleam-mode"
            :branch "main"
            :files ("gleam-ts-*.el")))
-
-(after! treesit
-  (setf (alist-get 'qmljs treesit-language-source-alist)
-        '("https://github.com/yuja/tree-sitter-qmljs")))
 
 (package! qml-ts-mode
   :recipe (:host github :repo "xhcoding/qml-ts-mode"))

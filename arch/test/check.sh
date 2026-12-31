@@ -12,12 +12,17 @@ trap 'rm -rf "$TMP"' EXIT
 FAILED=()
 
 check() {
-  local name="$1" tool="$2" output
+  local name="$1" tool="$2" output status=0
   shift 2
   if ! command -v "$tool" &>/dev/null; then
     log_warn "skip  ${name} (${tool} is not installed)"
-  elif output="$("$@" 2>&1)"; then
+    return
+  fi
+  output="$("$@" 2>&1)" || status=$?
+  if (( status == 0 )); then
     log_info "pass  ${name}"
+  elif (( status == 77 )); then
+    log_warn "skip  ${name}${output:+ (${output})}"
   else
     log_error "FAIL  ${name}"
     printf '%s\n' "$output"
@@ -51,12 +56,17 @@ repo_packages() {
 }
 
 aur_packages() {
+  command -v jq &>/dev/null || { echo "jq is not installed"; return 77; }
   local -a pkgs args
-  local list found
+  local list raw found
   mapfile -t pkgs < <(for list in packages/aur.txt hosts/*/aur.txt; do read_pkg_list "$list"; done)
   (( ${#pkgs[@]} > 0 )) || return 1
   args=("${pkgs[@]/#/--data-urlencode=arg[]=}")
-  found="$(curl -fsS --retry 3 -G https://aur.archlinux.org/rpc/v5/info "${args[@]}" | jq -r '.results[].Name' | sort)" || return 1
+  raw="$(curl -fsS --max-time 10 --retry 2 -G https://aur.archlinux.org/rpc/v5/info "${args[@]}" 2>/dev/null)" || {
+    echo "AUR RPC unreachable"
+    return 77
+  }
+  found="$(jq -er '.results[].Name' <<<"$raw" | sort)" || return 1
   comm -23 <(printf '%s\n' "${pkgs[@]}" | sort) <(printf '%s\n' "$found") | sed 's/^/not in the AUR: /' | tee "${TMP}/aur"
   [[ ! -s "${TMP}/aur" ]]
 }
@@ -74,7 +84,61 @@ EOF
 }
 
 nvim_themes() {
-  nvim --clean -l test/nvim-themes.lua themes/*.json
+  XDG_STATE_HOME="${TMP}/nvim-state" XDG_DATA_HOME="${TMP}/nvim-data" \
+    nvim --clean -l test/nvim-themes.lua themes/*.json
+}
+
+nvim_docgen() {
+  local data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  if [[ ! -d "${data_home}/nvim/lazy/plenary.nvim" ]]; then
+    echo "plenary.nvim is not installed"
+    return 77
+  fi
+  XDG_STATE_HOME="${TMP}/nvim-state" bash stow/nvim/.config/nvim/tests/run.sh
+}
+
+doom_config() {
+  HOME="$TMP" emacs --batch --eval '
+    (dolist (f command-line-args-left)
+      (with-temp-buffer
+        (insert-file-contents f)
+        (goto-char (point-min))
+        (condition-case err
+            (while t (read (current-buffer)))
+          (end-of-file nil)
+          (error (message "%s: %S" f err) (kill-emacs 1)))))
+    (setq command-line-args-left nil)' \
+    stow/doom/.config/doom/init.el \
+    stow/doom/.config/doom/packages.el \
+    stow/doom/.config/doom/config.el
+}
+
+qml_config() {
+  local qmllint_bin=""
+  if [[ -x /usr/lib/qt6/bin/qmllint ]]; then
+    qmllint_bin="/usr/lib/qt6/bin/qmllint"
+  elif command -v qmllint6 &>/dev/null; then
+    qmllint_bin="$(command -v qmllint6)"
+  else
+    echo "Qt6 qmllint is not installed"
+    return 77
+  fi
+  if [[ ! -d /usr/lib/qt6/qml/Quickshell ]]; then
+    echo "Quickshell QML module is not installed"
+    return 77
+  fi
+  local out
+  out="$("$qmllint_bin" \
+    -I /usr/lib/qt6/qml \
+    -i stow/quickshell/.config/quickshell/qmldir \
+    --unqualified disable \
+    --uncreatable-type disable \
+    stow/quickshell/.config/quickshell/*.qml \
+    stow/quickshell/.config/quickshell/components/*.qml \
+    stow/quickshell/.config/quickshell/drawers/*.qml 2>&1 |
+    grep -vE 'Type margins is used but it is not resolved|^    margins \{$|^    \^\^\^\^\^\^\^$' || true)"
+  printf '%s\n' "$out"
+  [[ -z "$out" ]]
 }
 
 hyprland_config() {
@@ -110,9 +174,12 @@ check "shell scripts" shellcheck scripts
 check "zsh config" zsh zsh_config
 check "module list matches modules/" bash module_list
 check "Arch package names" pacman repo_packages
-check "AUR package names" jq aur_packages
+check "AUR package names" curl aur_packages
 check "themes" python3 themes
-check "Neovim theme for each preset" nvim nvim_themes
+check "editor theme for each preset" nvim nvim_themes
+check "Neovim docgen specs" nvim nvim_docgen
+check "Doom Emacs config" emacs doom_config
+check "Quickshell QML" bash qml_config
 check "Hyprland config" Hyprland hyprland_config
 check "systemd units" systemd-analyze units
 
