@@ -163,7 +163,11 @@ cmd_install() {
   log_info "Running install.sh $* (log: ${STATE}/install.log)"
   guest "bash ~/Personal/dev/arch/install.sh ${*@Q}" 2>&1 | tee "${STATE}/install.log" || status=$?
   (( status == 0 )) || log_warn "install.sh exited with ${status}"
-  guest 'sudo ufw allow 22/tcp &>/dev/null' || true
+  # 90-services sets ENABLED=yes without starting ufw (and pacman may have upgraded the kernel),
+  # so toggle ENABLED=no while writing the rule so ufw updates user*.rules without touching iptables.
+  guest 'sudo sed -i "s/^ENABLED=.*/ENABLED=no/" /etc/ufw/ufw.conf &&
+    sudo ufw allow 22/tcp &&
+    sudo sed -i "s/^ENABLED=.*/ENABLED=yes/" /etc/ufw/ufw.conf'
   stop_vm
   start_vm
   cmd_check || status=1

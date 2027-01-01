@@ -127,18 +127,74 @@ qml_config() {
     echo "Quickshell QML module is not installed"
     return 77
   fi
-  local out
-  out="$("$qmllint_bin" \
+  command -v python3 &>/dev/null || { echo "python3 is not installed"; return 77; }
+
+  local report="${TMP}/qmllint.json" err="${TMP}/qmllint.err"
+  "$qmllint_bin" \
+    --json "$report" \
     -I /usr/lib/qt6/qml \
     -i stow/quickshell/.config/quickshell/qmldir \
     --unqualified disable \
     --uncreatable-type disable \
     stow/quickshell/.config/quickshell/*.qml \
     stow/quickshell/.config/quickshell/components/*.qml \
-    stow/quickshell/.config/quickshell/drawers/*.qml 2>&1 |
-    grep -vE 'Type margins is used but it is not resolved|^    margins \{$|^    \^\^\^\^\^\^\^$' || true)"
-  printf '%s\n' "$out"
-  [[ -z "$out" ]]
+    stow/quickshell/.config/quickshell/drawers/*.qml >"$err" 2>&1 || true
+
+  if [[ -s "$err" ]]; then
+    cat "$err"
+    return 1
+  fi
+  if [[ ! -s "$report" ]]; then
+    return 1
+  fi
+
+  # Ignore known upstream qmltypes/qmldir metadata bugs in Arch extra/quickshell 0.3.2-1
+  # (fixed upstream in commit 2b4501a / tracked in Quickshell #1558 & QTBUG-152042).
+  python3 - "$report" <<'EOF'
+import json, pathlib, re, sys
+
+data = json.loads(pathlib.Path(sys.argv[1]).read_text())
+
+KNOWN_UPSTREAM = (
+    ("unresolved-type", re.compile(r'^Type margins is used but it is not resolved$')),
+    ("missing-property", re.compile(r'^Member "values" not found on type "UntypedObjectModel"$')),
+    ("unresolved-type", re.compile(r'^Type "(AuthFlow|BluetoothAdapter|WifiSecurityType::Enum)" of property "[^"]+" not found\.')),
+    ("import", re.compile(r'^(Warnings occurred while importing module "Quickshell\.Hyprland":|Failed to import Quickshell\.Hyprland\.)')),
+)
+MARGIN_EDGE_RE = re.compile(r'^Could not find property "(top|bottom|left|right)"\.$')
+
+line_cache = {}
+def in_margins_block(filename, line_no):
+    lines = line_cache.get(filename)
+    if lines is None:
+        lines = pathlib.Path(filename).read_text().splitlines()
+        line_cache[filename] = lines
+    for idx in range(line_no - 2, max(-1, line_no - 8), -1):
+        stripped = lines[idx].strip()
+        if stripped == "margins {":
+            return True
+        if stripped == "}":
+            return False
+    return False
+
+errors = []
+for entry in data.get("files", []):
+    filename = entry.get("filename", "<unknown>")
+    for warn in entry.get("warnings", []):
+        wid = warn.get("id", "")
+        msg = warn.get("message", "")
+        line = warn.get("line", 0)
+        col = warn.get("column", 0)
+        if any(wid == k_id and pat.search(msg) for k_id, pat in KNOWN_UPSTREAM):
+            continue
+        if wid == "missing-property" and MARGIN_EDGE_RE.search(msg) and in_margins_block(filename, line):
+            continue
+        errors.append(f"{filename}:{line}:{col}: {msg} [{wid}]")
+
+if errors:
+    print("\n".join(errors))
+    sys.exit(1)
+EOF
 }
 
 hyprland_config() {

@@ -8,6 +8,7 @@ lazygit
 
 # Runtimes & Toolchains
 mise
+libatomic
 rustup
 clang
 llvm
