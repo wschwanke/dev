@@ -51,7 +51,7 @@ for list in "${ARCH_ROOT}"/packages/{base,desktop,dev,aur}.txt "${HOST_DIR}"/{pa
 done
 
 log_section "Toolchains & CLIs"
-for bin in paru hyprland quickshell ghostty nvim emacs yazi zsh starship mise rustup podman odin ols odinfmt az gh glab; do
+for bin in paru hyprland quickshell ghostty nvim emacs yazi zsh starship mise rustup podman odin ols odinfmt az gh glab agy; do
   if command -v "$bin" &>/dev/null; then
     log_info "  [ok] ${bin} ($(command -v "$bin"))"
   else
@@ -72,6 +72,7 @@ for target in \
   "${HOME}/.config/ghostty/config" \
   "${HOME}/.config/nvim/init.lua" \
   "${HOME}/.config/doom/config.el" \
+  "${HOME}/.gemini/antigravity-cli/settings.json" \
   "${HOME}/.zshrc"; do
   if [[ -L "$target" ]]; then
     log_info "  [stowed] ${target} -> $(readlink "$target")"
