@@ -4,8 +4,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow System Monitor drawer (Board 11):
-// Live CPU %, Memory (used/total GB), CPU Temperature, and Top 5 processes.
 HollowDrawer {
     id: root
 
@@ -237,7 +235,7 @@ HollowDrawer {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     ShellState.closeAll();
-                    ShellState.runDetached("uwsm app -- ghostty -e btop >/dev/null 2>&1 &");
+                    ShellState.launch(["ghostty", "-e", "btop"]);
                 }
             }
         }

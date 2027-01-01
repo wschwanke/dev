@@ -1,25 +1,19 @@
--- https://biomejs.dev/internals/language-support/
 local supported = {
   "astro",
   "css",
   "graphql",
-  -- "html",
   "javascript",
   "javascriptreact",
   "json",
   "jsonc",
-  -- "markdown",
   "svelte",
   "typescript",
   "typescriptreact",
   "vue",
-  -- "yaml",
 }
 
 return {
   {
-    -- The server gives lint diagnostics and installs the `biome` Mason package
-    -- the formatter below uses. It only starts in projects with a biome config.
     "neovim/nvim-lspconfig",
     opts = { servers = { biome = {} } },
   },

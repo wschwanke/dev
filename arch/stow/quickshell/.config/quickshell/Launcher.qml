@@ -4,15 +4,10 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 
-// Hollow 560px keyboard-driven launcher (toggle via `qs ipc call launcher toggle`).
-// Modes:
-//   default   - filter & launch installed .desktop applications
-//   = <expr>  - live calculator (Enter copies result to clipboard)
-//   > <cmd>   - run shell command detached
-//   ? <query> - search the web in Helium
 PanelWindow {
     id: root
 
+    screen: ShellState.currentPopupScreen
     visible: ShellState.launcherOpen
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-launcher"
@@ -42,7 +37,6 @@ PanelWindow {
         if (mode !== "calc") return "";
         const expr = query.slice(1).trim();
         if (expr.length === 0) return "";
-        // Allow only arithmetic tokens to keep evaluation strictly safe
         if (!/^[0-9+\-*/().%\s^]+$/.test(expr)) return "";
         try {
             const safeExpr = expr.replace(/\^/g, "**");
@@ -94,7 +88,7 @@ PanelWindow {
             const cmd = query.slice(1).trim();
             if (cmd.length > 0) {
                 ShellState.launcherOpen = false;
-                ShellState.runDetached(cmd);
+                ShellState.launch(["sh", "-c", cmd]);
             }
             return;
         }
@@ -103,7 +97,7 @@ PanelWindow {
             if (term.length > 0) {
                 ShellState.launcherOpen = false;
                 const url = "https://duckduckgo.com/?q=" + encodeURIComponent(term);
-                ShellState.runDetached("helium-browser " + JSON.stringify(url) + " >/dev/null 2>&1 &");
+                ShellState.launch(["helium-browser", url]);
             }
             return;
         }
@@ -112,7 +106,7 @@ PanelWindow {
         const idx = Math.max(0, Math.min(selectedIndex, list.length - 1));
         const app = list[idx];
         ShellState.launcherOpen = false;
-        app.execute();
+        ShellState.launch((app.runInTerminal ? ["ghostty", "-e"] : []).concat(app.command));
     }
 
     MouseArea {

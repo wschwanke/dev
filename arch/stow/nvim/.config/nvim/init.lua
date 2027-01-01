@@ -25,17 +25,14 @@ require("lazy").setup({
   { import = "formatting" },
 }, {
   checker = {
-    enabled = true, -- check for plugin updates periodically
-    notify = false, -- don't notify on update
-  }, -- automatically check for plugin updates
+    enabled = true,
+    notify = false,
+  },
   performance = {
     rtp = {
-      -- disable some rtp plugins
       disabled_plugins = {
         "gzip",
-        -- "matchit",
-        -- "matchparen",
-        "netrwPlugin", -- replaced by the builtin directory browser (:help dir)
+        "netrwPlugin",
         "tarPlugin",
         "tutor",
         "zip",

@@ -1,5 +1,3 @@
--- OpenRouter HTTP client (curl via vim.system) plus on-disk persistence for the chosen model
--- and a cached copy of the model list.
 local M = {}
 
 M.API = "https://openrouter.ai/api/v1"
@@ -60,7 +58,6 @@ local function parse_response(res, timeout_ms)
     return ("curl failed (exit %d): %s"):format(res.code, stderr ~= "" and stderr or "unknown error")
   end
 
-  -- `-w "\n%{http_code}"` appends the status on its own line after the body.
   local stdout = res.stdout or ""
   local body, status = stdout:match("^(.*)\n(%d+)%s*$")
   if not status then
@@ -93,14 +90,11 @@ end
 ---@field headers? string[]
 ---@field timeout_ms? integer
 
--- NOTE: the bearer token is visible in `ps` for the duration of the request. Fine for a
--- single-user machine; switch to `-H @file` if that ever matters.
 ---@param opts docgen.RequestOpts
 ---@param cb fun(err: string?, data: table?)  -- always invoked on the main loop
 ---@return vim.SystemObj?
 local function request(opts, cb)
-  local key = M.api_key()
-  if not key then
+  if not M.api_key() then
     vim.schedule(function()
       cb("OPENROUTER_API_KEY is not set (export it in your shell, then restart Neovim)")
     end)
@@ -114,8 +108,10 @@ local function request(opts, cb)
     "-X",
     opts.method,
     M.API .. opts.path,
-    "-H",
-    "Authorization: Bearer " .. key,
+    "--variable",
+    "%OPENROUTER_API_KEY",
+    "--expand-header",
+    "Authorization: Bearer {{OPENROUTER_API_KEY}}",
     "-H",
     "Content-Type: application/json",
     "-H",
@@ -131,7 +127,6 @@ local function request(opts, cb)
 
   local stdin
   if opts.body then
-    -- Body goes over stdin: no shell quoting issues and no temp file.
     vim.list_extend(cmd, { "--data-binary", "@-" })
     stdin = vim.json.encode(opts.body)
   end
@@ -185,7 +180,6 @@ function M.chat(opts, cb)
       return cb(err)
     end
     if vim.tbl_get(data, "choices", 1, "finish_reason") == "length" then
-      -- max_tokens cut the model off mid-answer; the comment block is incomplete.
       return cb("completion truncated at max_tokens; raise docgen max_tokens and retry")
     end
     local content = vim.tbl_get(data, "choices", 1, "message", "content")
@@ -259,7 +253,6 @@ function M.list_models(opts, cb)
 
   request({ method = "GET", path = "/models", timeout_ms = opts.timeout_ms }, function(err, data)
     if err then
-      -- Fetch failed: an expired cache still beats an empty picker.
       local stale = M.load_cache(nil)
       if stale then
         return cb(nil, stale, true)

@@ -5,22 +5,10 @@ local map = vim.keymap.set
 -- Set highlight on search, but clear on pressing <Esc> in normal mode
 map('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear Search Highlight' })
 
--- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
--- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
--- is not what someone will guess without a bit more experience.
---
--- NOTE: This won't work in all terminal emulators/tmux/etc. Try your own mapping
--- or just use <C-\><C-n> to exit terminal mode
 map('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit Terminal Mode' })
 
--- map('v', 'J', ":m '>+1<CR>gv=gv", { desc = 'Move Block Down' })
--- map('v', 'K', ":m '<-2<CR>gv=gv", { desc = 'Move Block Up' })
-
--- map('n', 'J', 'mzJ`z', { desc = 'Join Lines (cursor stays)' })
 map('n', '<C-d>', '<C-d>zz', { desc = 'Half-Page Down (centered)' })
 map('n', '<C-u>', '<C-u>zz', { desc = 'Half-Page Up (centered)' })
--- map('n', 'n', 'nzzzv', { desc = 'Next Search Result (centered)' })
--- map('n', 'N', 'Nzzzv', { desc = 'Prev Search Result (centered)' })
 
 
 
@@ -56,7 +44,6 @@ map("n", { "<S-l>", "]b" }, "<cmd>bnext<cr>", { desc = "Next Buffer" })
 map("n", "<leader>b", "<Plug>(nvim-dir-up)", { desc = "Open File [B]rowser" })
 map("n", "<leader>B", "<cmd>edit .<cr>", { desc = "Open File [B]rowser in CWD" })
 
--- https://github.com/mhinz/vim-galore#saner-behavior-of-n-and-n
 map("n", "n", "'Nn'[v:searchforward].'zv'", { expr = true, desc = "Next Search Result" })
 map("x", "n", "'Nn'[v:searchforward]", { expr = true, desc = "Next Search Result" })
 map("o", "n", "'Nn'[v:searchforward]", { expr = true, desc = "Next Search Result" })
@@ -102,7 +89,6 @@ local diagnostic_goto = function(next, severity)
   end
 end
 
--- map("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line Diagnostics" })
 map("n", "]d", diagnostic_goto(true), { desc = "Next Diagnostic" })
 map("n", "[d", diagnostic_goto(false), { desc = "Prev Diagnostic" })
 map("n", "]e", diagnostic_goto(true, "ERROR"), { desc = "Next Error" })

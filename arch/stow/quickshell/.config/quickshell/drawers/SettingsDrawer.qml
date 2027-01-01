@@ -1,15 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import ".."
 import "../components"
 
-// Hollow Settings panel modeled after boards 14-16:
-// Appearance (live shared JSON theme switcher + accent swatches + Hollow frame toggle),
-// Network, Sound, Bluetooth, Power, and Display.
 HollowDrawer {
     id: root
 
@@ -20,14 +18,42 @@ HollowDrawer {
     marginTop: 44
 
     readonly property var accentSwatches: [
-        { name: "Green",  hex: "#a7c080" },
-        { name: "Aqua",   hex: "#83c092" },
-        { name: "Blue",   hex: "#7fbbb3" },
-        { name: "Yellow", hex: "#dbbc7f" },
-        { name: "Orange", hex: "#e69875" },
-        { name: "Red",    hex: "#e67e80" },
-        { name: "Purple", hex: "#d699b6" }
+        { name: "Green",  color: Theme.green },
+        { name: "Aqua",   color: Theme.aqua },
+        { name: "Blue",   color: Theme.blue },
+        { name: "Yellow", color: Theme.yellow },
+        { name: "Orange", color: Theme.orange },
+        { name: "Red",    color: Theme.red },
+        { name: "Purple", color: Theme.purple }
     ]
+
+    property string kbSummary: "Loading input settings..."
+    readonly property bool keyboardTabOpen: root.open && ShellState.settingsTab === "keyboard"
+    onKeyboardTabOpenChanged: if (keyboardTabOpen) inputInfoProc.running = true
+
+    Process {
+        id: inputInfoProc
+        command: [
+            "python3", "-c",
+            "import json, subprocess\n" +
+            "def opt(k):\n" +
+            "  return json.loads(subprocess.check_output(['hyprctl', 'getoption', '-j', 'input:' + k], text=True))\n" +
+            "layout = opt('kb_layout').get('str', '').strip() or 'us'\n" +
+            "kb_opts = opt('kb_options').get('str', '').strip()\n" +
+            "rate = opt('repeat_rate').get('int', 0)\n" +
+            "delay = opt('repeat_delay').get('int', 0)\n" +
+            "nl = opt('numlock_by_default')\n" +
+            "numlock = nl['bool'] if 'bool' in nl else bool(nl.get('int', 0))\n" +
+            "layout_str = f'{layout} ({kb_opts})' if kb_opts else layout\n" +
+            "print(f'Layout: {layout_str}   ·   Repeat: {rate}/s after {delay} ms   ·   NumLock {\"on\" if numlock else \"off\"}')\n"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const line = text.trim();
+                if (line.length > 0) root.kbSummary = line;
+            }
+        }
+    }
 
     readonly property var tabs: [
         { id: "appearance",    icon: "󰏘", label: "Appearance" },
@@ -48,6 +74,7 @@ HollowDrawer {
         // --- Left Sidebar Navigation -----------------------------------------
         ColumnLayout {
             Layout.preferredWidth: 168
+            Layout.fillWidth: false // nested layouts fill by default, which squeezes out the content
             Layout.fillHeight: true
             spacing: Theme.space1
 
@@ -100,7 +127,6 @@ HollowDrawer {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             ShellState.settingsTab = modelData.id;
-                            if (modelData.id === "network") ShellState.scanWifi();
                             if (modelData.id === "appearance") Theme.refreshPresets();
                         }
                     }
@@ -151,7 +177,6 @@ HollowDrawer {
                         color: Theme.fg
                     }
 
-                    // Theme Preset selector (reads themes/*.json via xtm-theme-apply)
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.space2
@@ -221,19 +246,19 @@ HollowDrawer {
                                 model: root.accentSwatches
                                 delegate: Rectangle {
                                     required property var modelData
-                                    readonly property bool selected: Qt.colorEqual(Theme.accent, modelData.hex)
+                                    readonly property bool selected: Qt.colorEqual(Theme.accent, modelData.color)
 
                                     width: 30
                                     height: 30
                                     radius: 15
-                                    color: modelData.hex
+                                    color: modelData.color
                                     border.width: selected ? 3 : 1
                                     border.color: selected ? Theme.fg : Theme.border
 
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: Theme.setAccent(modelData.hex)
+                                        onClicked: Theme.setAccent(modelData.color)
                                     }
                                 }
                             }
@@ -367,10 +392,6 @@ HollowDrawer {
                                 color: ShellState.wifiEnabled ? Theme.accent : Theme.fgMuted
                             }
                         }
-                        BarButton {
-                            onClicked: ShellState.scanWifi()
-                            Text { text: "󰑐 Scan"; font.family: Theme.fontMono; font.pixelSize: 12; color: Theme.fgMuted }
-                        }
                     }
 
                     Text {
@@ -380,6 +401,70 @@ HollowDrawer {
                         color: Theme.fgMuted
                     }
 
+                    Text {
+                        visible: text.length > 0
+                        text: ShellState.wifiMessage
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        color: Theme.yellow
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+
+                    RowLayout {
+                        visible: ShellState.wifiPasswordNeeded && ShellState.wifiTarget !== null
+                        Layout.fillWidth: true
+                        spacing: Theme.space2
+
+                        onVisibleChanged: {
+                            wifiPassword.text = "";
+                            if (visible) wifiPassword.forceActiveFocus();
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            radius: Theme.radiusMd
+                            color: Theme.bgAlt
+                            border.width: 1
+                            border.color: wifiPassword.activeFocus ? Theme.accent : Theme.border
+
+                            TextInput {
+                                id: wifiPassword
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.fg
+                                font.family: Theme.fontMono
+                                font.pixelSize: 13
+                                echoMode: TextInput.Password
+                                clip: true
+                                Keys.onReturnPressed: ShellState.submitWifiPassword(text)
+                                Keys.onEnterPressed: ShellState.submitWifiPassword(text)
+                                Keys.onEscapePressed: ShellState.cancelWifi()
+
+                                Text {
+                                    visible: wifiPassword.text.length === 0
+                                    text: "Password for " + (ShellState.wifiTarget?.name ?? "")
+                                    color: Theme.fgSubtle
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                        BarButton {
+                            active: true
+                            onClicked: ShellState.submitWifiPassword(wifiPassword.text)
+                            Text { text: "Connect"; font.family: Theme.fontSans; font.pixelSize: 12; color: Theme.accent }
+                        }
+                        BarButton {
+                            onClicked: ShellState.cancelWifi()
+                            Text { text: "Cancel"; font.family: Theme.fontSans; font.pixelSize: 12; color: Theme.fgMuted }
+                        }
+                    }
+
                     Repeater {
                         model: ShellState.wifiNetworks
                         delegate: Rectangle {
@@ -387,8 +472,8 @@ HollowDrawer {
                             Layout.fillWidth: true
                             implicitHeight: 38
                             radius: Theme.radiusMd
-                            color: modelData.inUse ? Theme.surface : (wfMouse.containsMouse ? Theme.bgAlt : "transparent")
-                            border.width: modelData.inUse ? 1 : 0
+                            color: modelData.connected ? Theme.surface : (wfMouse.containsMouse ? Theme.bgAlt : "transparent")
+                            border.width: modelData.connected ? 1 : 0
                             border.color: Theme.accent
 
                             RowLayout {
@@ -398,21 +483,21 @@ HollowDrawer {
                                 spacing: 10
 
                                 Text {
-                                    text: modelData.secured ? "󰤪" : "󰤨"
+                                    text: ShellState.wifiIsOpen(modelData) ? "󰤨" : "󰤪"
                                     font.family: Theme.fontMono
                                     font.pixelSize: 14
-                                    color: modelData.inUse ? Theme.accent : Theme.fgMuted
+                                    color: modelData.connected ? Theme.accent : Theme.fgMuted
                                 }
                                 Text {
-                                    text: modelData.ssid
+                                    text: modelData.name
                                     font.family: Theme.fontSans
                                     font.pixelSize: 13
-                                    font.weight: modelData.inUse ? Font.DemiBold : Font.Normal
+                                    font.weight: modelData.connected ? Font.DemiBold : Font.Normal
                                     color: Theme.fg
                                     Layout.fillWidth: true
                                 }
                                 Text {
-                                    text: modelData.signal + "%"
+                                    text: Math.round(modelData.signalStrength * 100) + "%"
                                     font.family: Theme.fontMono
                                     font.pixelSize: 11
                                     color: Theme.fgMuted
@@ -424,7 +509,7 @@ HollowDrawer {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: ShellState.connectWifi(modelData.ssid)
+                                onClicked: ShellState.connectWifi(modelData)
                             }
                         }
                     }
@@ -659,7 +744,7 @@ HollowDrawer {
 
                         Repeater {
                             model: [
-                                { label: "Power saver", desc: "Maximize battery life", profile: PowerProfile.PowerSaver },
+                                { label: "Power saver", desc: "Reduce power usage", profile: PowerProfile.PowerSaver },
                                 { label: "Balanced", desc: "Standard performance and power usage", profile: PowerProfile.Balanced },
                                 { label: "Performance", desc: "High CPU/GPU boost", profile: PowerProfile.Performance }
                             ]
@@ -899,8 +984,8 @@ HollowDrawer {
                             anchors.fill: parent
                             anchors.margins: 12
                             spacing: 4
-                            Text { text: "Hyprland input profile (~/.config/hypr/input.conf)"; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.fg }
-                            Text { text: "Layout: us (compose:ins)   ·   Repeat: 49/s after 220 ms   ·   NumLock on"; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.fgMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            Text { text: "Hyprland input profile (~/.config/hypr/input.lua)"; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.fg }
+                            Text { text: root.kbSummary; font.family: Theme.fontMono; font.pixelSize: 11; color: Theme.fgMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         }
                     }
 
@@ -915,7 +1000,7 @@ HollowDrawer {
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
-                            Text { text: "Open keyboard shortcut sheet (Super + Shift + /)"; font.family: Theme.fontSans; font.pixelSize: 13; color: Theme.fg; Layout.fillWidth: true }
+                            Text { text: "Open keyboard shortcut sheet (Super + /)"; font.family: Theme.fontSans; font.pixelSize: 13; color: Theme.fg; Layout.fillWidth: true }
                             Text { text: "󰅂"; font.family: Theme.fontMono; font.pixelSize: 14; color: Theme.fgMuted }
                         }
                         MouseArea {

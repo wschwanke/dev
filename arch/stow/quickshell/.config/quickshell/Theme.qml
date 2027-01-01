@@ -4,9 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Shared Everforest Hollow design system & live JSON palette loader.
-// Watches ~/.config/theme/current.json for instant updates across the shell,
-// and exposes helpers that call `xtm-theme-apply` to propagate changes system-wide.
 Singleton {
     id: root
 
@@ -22,21 +19,21 @@ Singleton {
     property var availablePresets: ["everforest", "everforest-light", "gruvbox-material", "catppuccin-mocha"]
 
     // Core Everforest Hollow color tokens
-    property color bgDim: "#232a2e"          // --surface-dim (top bar, hollow bezel, drawer ground)
-    property color bg: "#2d353b"             // --surface (bg0)
-    property color bgAlt: "#343f44"          // --surface-raised (bg1, inactive controls)
-    property color surface: "#3d484d"        // --surface-overlay (bg2, hover surfaces)
-    property color surfaceHigh: "#475258"    // --bg3 (slider rails, elevated pills)
-    property color border: "#4f585e"         // --hairline (bg4)
-    property color borderControl: "#859289"  // --border-control (grey1)
-    property color borderActive: "#a7c080"   // active outline
-    property color selection: "#543a48"      // --bg_visual
-    property color fg: "#d3c6aa"             // --text
-    property color fgMuted: "#9da9a0"        // --text-muted
-    property color fgSubtle: "#7a8478"       // --grey0
-    property color accent: "#a7c080"         // --accent
-    property color accentAlt: "#7fbbb3"      // secondary accent
-    property color accentFg: "#232a2e"       // --on-accent
+    property color bgDim: "#232a2e"
+    property color bg: "#2d353b"
+    property color bgAlt: "#343f44"
+    property color surface: "#3d484d"
+    property color surfaceHigh: "#475258"
+    property color border: "#4f585e"
+    property color borderControl: "#859289"
+    property color borderActive: "#a7c080"
+    property color selection: "#543a48"
+    property color fg: "#d3c6aa"
+    property color fgMuted: "#9da9a0"
+    property color fgSubtle: "#7a8478"
+    property color accent: "#a7c080"
+    property color accentAlt: "#7fbbb3"
+    property color accentFg: "#232a2e"
 
     property color red: "#e67e80"
     property color orange: "#e69875"
@@ -68,6 +65,37 @@ Singleton {
     readonly property string fontMono: "SauceCodePro Nerd Font Mono"
 
     property var rawData: ({})
+    property bool writePending: false
+
+    function colorToHex(c) {
+        const s = String(c);
+        if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+        if (/^#[0-9a-fA-F]{8}$/.test(s)) return ("#" + s.slice(3)).toLowerCase();
+        const r = Math.round(c.r * 255).toString(16).padStart(2, "0");
+        const g = Math.round(c.g * 255).toString(16).padStart(2, "0");
+        const b = Math.round(c.b * 255).toString(16).padStart(2, "0");
+        return ("#" + r + g + b).toLowerCase();
+    }
+
+    function relLuminance(hex) {
+        const h = hex.replace("#", "");
+        const chans = [0, 2, 4].map(i => {
+            const v = parseInt(h.slice(i, i + 2), 16) / 255;
+            return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * chans[0] + 0.7152 * chans[1] + 0.0722 * chans[2];
+    }
+
+    function pickOnAccent(accentHex) {
+        const lumA = relLuminance(accentHex);
+        const darkCand = colorToHex(root.mode === "light" ? root.fg : root.bgDim);
+        const lightCand = colorToHex(root.mode === "light" ? root.bg : root.fg);
+        const contrast = (hex) => {
+            const l = relLuminance(hex);
+            return (Math.max(lumA, l) + 0.05) / (Math.min(lumA, l) + 0.05);
+        };
+        return contrast(lightCand) >= contrast(darkCand) ? lightCand : darkCand;
+    }
 
     function loadFromText(raw) {
         if (!raw || raw.trim().length === 0) return;
@@ -113,27 +141,53 @@ Singleton {
         applyProc.running = true;
     }
 
-    function updateCurrentJson(mutator) {
-        // Clone current rawData, mutate it, write via python atomically, and run xtm-theme-apply --reload
-        const next = JSON.parse(JSON.stringify(root.rawData || {}));
-        if (!next.colors) next.colors = {};
-        mutator(next);
-        const payload = JSON.stringify(next, null, 2) + "\n";
+    function flushCurrentJson() {
+        const payload = JSON.stringify(root.rawData, null, 2) + "\n";
         writeAndReloadProc.command = [
             "python3", "-c",
-            "import pathlib, sys; p = pathlib.Path(sys.argv[1]); p.parent.mkdir(parents=True, exist_ok=True); t = p.with_suffix('.tmp'); t.write_text(sys.argv[2], encoding='utf-8'); t.replace(p)",
+            "import json, pathlib, sys\n" +
+            "p = pathlib.Path(sys.argv[1])\n" +
+            "patch = json.loads(sys.argv[2])\n" +
+            "if not patch.get('ansi'):\n" +
+            "  src = p.parent / 'source' / ((patch.get('name') or 'everforest') + '.json')\n" +
+            "  base = json.loads(src.read_text(encoding='utf-8')) if src.is_file() else {}\n" +
+            "  base_colors = base.get('colors', {})\n" +
+            "  base_colors.update(patch.get('colors', {}))\n" +
+            "  base.update(patch)\n" +
+            "  base['colors'] = base_colors\n" +
+            "  patch = base\n" +
+            "p.parent.mkdir(parents=True, exist_ok=True)\n" +
+            "t = p.with_suffix('.tmp')\n" +
+            "t.write_text(json.dumps(patch, indent=2) + '\\n', encoding='utf-8')\n" +
+            "t.replace(p)\n",
             root.themePath,
             payload
         ];
         writeAndReloadProc.running = true;
     }
 
-    function setAccent(hexColor) {
+    function updateCurrentJson(mutator) {
+        const next = JSON.parse(JSON.stringify(root.rawData || {}));
+        if (!next.colors) next.colors = {};
+        mutator(next);
+        root.rawData = next;
+        if (writeAndReloadProc.running || reloadProc.running) {
+            root.writePending = true;
+            return;
+        }
+        flushCurrentJson();
+    }
+
+    function setAccent(colorValue) {
+        const hexColor = colorToHex(colorValue);
+        const onAccent = pickOnAccent(hexColor);
         root.accent = hexColor;
         root.borderActive = hexColor;
+        root.accentFg = onAccent;
         updateCurrentJson(data => {
             data.colors.accent = hexColor;
             data.colors.border_active = hexColor;
+            data.colors.on_accent = onAccent;
         });
     }
 
@@ -175,6 +229,9 @@ Singleton {
         onExited: (code) => {
             if (code === 0) {
                 reloadProc.running = true;
+            } else if (root.writePending) {
+                root.writePending = false;
+                root.flushCurrentJson();
             }
         }
     }
@@ -182,7 +239,14 @@ Singleton {
     Process {
         id: reloadProc
         command: [root.themeApplyBin, "--reload"]
-        onExited: themeFile.reload()
+        onExited: {
+            if (root.writePending) {
+                root.writePending = false;
+                root.flushCurrentJson();
+            } else {
+                themeFile.reload();
+            }
+        }
     }
 
     Process {

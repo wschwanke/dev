@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Clone and build Odin and OLS (+ odinfmt) from GitHub.
-# Automatically matches the highest LLVM major version supported by Odin's
-# build_odin.sh against Arch's default or versioned llvmXX packages.
-# Re-runnable via ./install.sh --only=odin or `xtm-update-odin`.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
-# shellcheck source=../config.env
-source "${ARCH_ROOT}/config.env"
+load_config
 
 BIN_DIR="${HOME}/.local/bin"
 mkdir -p "$BIN_DIR" "$(dirname "$ODIN_DIR")" "$(dirname "$OLS_DIR")"
@@ -33,7 +27,6 @@ else
   fi
 fi
 
-# Resolve the highest LLVM major version supported by Odin's build script.
 resolve_odin_llvm_config() {
   local supported_majors=()
   if [[ -f "${ODIN_DIR}/build_odin.sh" ]]; then
@@ -107,7 +100,6 @@ log_info "Building Odin with LLVM_CONFIG=${LLVM_CONFIG} ($("$LLVM_CONFIG" --vers
   make release-native
 )
 
-# Symlink odin into ~/.local/bin (Odin resolves base/core/vendor via realpath)
 ln -sfn "${ODIN_DIR}/odin" "${BIN_DIR}/odin"
 export PATH="${BIN_DIR}:${PATH}"
 log_info "Built Odin: $("${BIN_DIR}/odin" version)"

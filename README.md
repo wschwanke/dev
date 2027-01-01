@@ -1,5 +1,9 @@
+# dev
+
+Set up a fresh Arch Linux install:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wschwanke/dev/main/arch/bootstrap.sh | bash
 ```
-mkdir personal
-cd personal
-curl https://raw.githubusercontent.com/wschwanke/dev/master/resources/setup | sh
-```
+
+See [arch/README.md](arch/README.md) for the full steps.

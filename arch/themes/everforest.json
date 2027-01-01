@@ -2,6 +2,7 @@
   "name": "everforest",
   "displayName": "Everforest Dark",
   "nvimTheme": "everforest",
+  "doomTheme": "everforest-dark-medium",
   "mode": "dark",
   "hollowFrame": true,
   "wallpaper": "",

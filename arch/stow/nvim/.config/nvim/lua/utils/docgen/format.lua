@@ -1,4 +1,3 @@
--- Prompt construction and post-processing of the model's reply.
 local M = {}
 
 local BASE_PROMPT = table.concat({
@@ -45,8 +44,6 @@ function M.build_prompt(spec, ctx, cfg)
     parts[#parts + 1] = "Existing documentation (improve it; keep what is still correct):\n" .. ctx.old_doc
   end
   parts[#parts + 1] = "Declaration to document:\n" .. ctx.source
-  -- Last thing the model reads: recency beats the system prompt, so the anti-narration rule
-  -- must sit directly after the code it is tempted to paraphrase.
   parts[#parts + 1] = table.concat({
     "Document the declaration above at the caller's level of abstraction. Each sentence must stay true",
     "if the body were reimplemented differently -- so: no first/then/finally steps, no loop or",

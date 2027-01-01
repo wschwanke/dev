@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Shared helper utilities for arch setup modules.
 
 if [[ -t 1 ]]; then
   C_RESET=$'\033[0m'
@@ -28,6 +27,28 @@ log_error() {
   printf '%s[error]%s %s\n' "$C_RED" "$C_RESET" "$1" >&2
 }
 
+record_problem() {
+  log_warn "$1"
+  if [[ -n "${XTM_PROBLEMS_FILE:-}" ]]; then
+    printf '%s\n' "$1" >>"$XTM_PROBLEMS_FILE"
+  fi
+}
+
+host_dir() {
+  printf '%s/hosts/%s\n' "$ARCH_ROOT" "${XTM_HOST:-$(uname -n)}"
+}
+
+load_config() {
+  # shellcheck source=/dev/null
+  source "${ARCH_ROOT}/config.env"
+  local host_config
+  host_config="$(host_dir)/config.sh"
+  if [[ -f "$host_config" ]]; then
+    # shellcheck source=/dev/null
+    source "$host_config"
+  fi
+}
+
 require_non_root() {
   if [[ $EUID -eq 0 ]]; then
     log_error "Run this script as your regular user (not root). It uses sudo when needed."
@@ -35,7 +56,6 @@ require_non_root() {
   fi
 }
 
-# Read package list file, stripping comments and blank lines.
 read_pkg_list() {
   local file="$1"
   [[ -f "$file" ]] || return 0
@@ -58,14 +78,32 @@ paru_install() {
   paru -S --noconfirm --needed --skipreview "${pkgs[@]}"
 }
 
+paru_install_optional() {
+  (( $# > 0 )) || return 0
+  paru_install "$@" && return 0
+  log_warn "Some AUR packages failed; retrying one at a time..."
+  local pkg
+  for pkg in "$@"; do
+    paru_install "$pkg" || record_problem "AUR package not installed: ${pkg} (retry: paru -S ${pkg})"
+  done
+}
+
 has_battery() {
   compgen -G "/sys/class/power_supply/BAT*" >/dev/null ||
     compgen -G "/sys/class/power_supply/macsmc-battery" >/dev/null
 }
 
+root_is_encrypted() {
+  local source
+  source="$(findmnt -nvo SOURCE /)" || return 1
+  lsblk -nso TYPE "$source" 2>/dev/null | grep -qx 'crypt'
+}
+
+root_is_btrfs() {
+  [[ "$(findmnt -no FSTYPE /)" == "btrfs" ]]
+}
+
 # Check PCI devices via sysfs (avoids lspci waking runtime-suspended GPUs).
-# Usage: has_pci_vendor <vendor_hex> [class_prefix_hex]
-# Example: has_pci_vendor 0x10de 0x03  (NVIDIA display controller)
 has_pci_vendor() {
   local want_vendor="${1,,}"
   local want_class="${2:-}"
@@ -85,7 +123,6 @@ has_pci_vendor() {
   return 1
 }
 
-# Check USB devices via sysfs by 4-hex-digit vendor ID (e.g. 1038 for SteelSeries).
 has_usb_vendor() {
   local want_vendor="${1,,}"
   local dev vendor

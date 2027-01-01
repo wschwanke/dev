@@ -4,8 +4,6 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Polkit
 
-// Native Hollow Polkit Authentication Agent overlay (Board 12).
-// Handles system privilege prompts directly in Quickshell using Everforest Hollow styling.
 Scope {
     id: root
 
@@ -16,6 +14,7 @@ Scope {
     PanelWindow {
         id: dialogWindow
 
+        screen: ShellState.activeScreen
         visible: agent.isActive && agent.flow !== null
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "hollow-polkit"

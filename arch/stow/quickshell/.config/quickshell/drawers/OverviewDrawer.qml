@@ -4,8 +4,6 @@ import Quickshell.Hyprland
 import ".."
 import "../components"
 
-// Hollow Workspace Overview & Window Switcher (Board 10, SUPER+Tab).
-// Displays workspaces 1..10 with their active window titles; click any workspace or window to jump.
 HollowDrawer {
     id: root
 
@@ -82,7 +80,7 @@ HollowDrawer {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             ShellState.closeAll();
-                            Hyprland.dispatch("workspace " + wsId);
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsId + " })");
                         }
                     }
 
@@ -149,7 +147,7 @@ HollowDrawer {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             ShellState.closeAll();
-                                            Hyprland.dispatch("focuswindow address:0x" + modelData.address);
+                                            Hyprland.dispatch("hl.dsp.focus({ window = \"address:0x" + modelData.address + "\" })");
                                         }
                                     }
                                 }

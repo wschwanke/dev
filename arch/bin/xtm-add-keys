@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Load standard SSH keys into the active ssh-agent.
 KEYS=(
   "${HOME}/.ssh/azure"
   "${HOME}/.ssh/github"

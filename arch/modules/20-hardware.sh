@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Auto-detect GPU (Intel / NVIDIA / AMD), System76 hardware, and SteelSeries mice.
-# Installs matching drivers, configures NVIDIA early KMS when applicable, and
-# generates ~/.config/hypr/hardware.conf for Hyprland.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
-HYPR_HW_CONF="${HOME}/.config/hypr/hardware.conf"
+HYPR_HW_CONF="${HOME}/.config/hypr/hardware.lua"
 mkdir -p "$(dirname "$HYPR_HW_CONF")"
 
 HAS_INTEL_GPU=false
@@ -19,6 +15,7 @@ NVIDIA_IS_DISPLAY=false
 
 PACMAN_HW_PKGS=()
 AUR_HW_PKGS=()
+AUR_HW_OPTIONAL=()
 REBUILD_INITRAMFS=false
 
 # --- CPU Microcode -----------------------------------------------------------
@@ -44,14 +41,15 @@ fi
 if compgen -G "/sys/bus/pci/devices/*" >/dev/null; then
   for dev in /sys/bus/pci/devices/*; do
     [[ -r "$dev/vendor" && -r "$dev/class" ]] || continue
-    if [[ "$(<"$dev/vendor")" == "0x8086" && "$(<"$dev/class")" == 0x0401* || "$(<"$dev/class")" == 0x0403* ]]; then
+    dev_vendor="$(<"$dev/vendor")"
+    dev_class="$(<"$dev/class")"
+    if [[ "${dev_vendor,,}" == "0x8086" && ( "${dev_class,,}" == 0x0401* || "${dev_class,,}" == 0x0403* ) ]]; then
       if [[ -L "$dev/driver" ]] && [[ "$(readlink "$dev/driver")" == *sof* ]]; then
         PACMAN_HW_PKGS+=(sof-firmware)
         break
       fi
     fi
   done
-  # On fresh installs before sof-firmware is loaded, Intel laptops with battery usually need it
   if [[ "$HAS_INTEL_GPU" == "true" ]] && has_battery; then
     PACMAN_HW_PKGS+=(sof-firmware)
   fi
@@ -67,8 +65,7 @@ fi
 # --- NVIDIA GPU --------------------------------------------------------------
 nvidia_has_gsp() {
   # Turing (GTX 16xx / RTX 20xx) and newer support nvidia-open (GSP firmware).
-  # Inspect PCI device IDs for vendor 0x10de, class 0x03*.
-  # Device IDs >= 0x1e00 (except older 0x1dxx Pascal MX) are Turing+.
+  local first_gsp_device_id=0x1e00
   local dev vendor class dev_id id_num
   for dev in /sys/bus/pci/devices/*; do
     [[ -r "$dev/vendor" && -r "$dev/class" && -r "$dev/device" ]] || continue
@@ -77,7 +74,7 @@ nvidia_has_gsp() {
     [[ "${vendor,,}" == "0x10de" && "${class,,}" == 0x03* ]] || continue
     dev_id=$(<"$dev/device")
     id_num=$(( dev_id ))
-    if (( id_num >= 0x1e00 )); then
+    if (( id_num >= first_gsp_device_id )); then
       return 0
     fi
   done
@@ -85,15 +82,15 @@ nvidia_has_gsp() {
 }
 
 nvidia_owns_display() {
-  # True when NVIDIA is the only GPU or owns an active DRM connector.
   if [[ "$HAS_INTEL_GPU" == "false" && "$HAS_AMD_GPU" == "false" ]]; then
     return 0
   fi
+  # A connector's "device" link is the DRM card; the card's "device" link is the PCI device.
   local status_file card_dev vendor
   for status_file in /sys/class/drm/card*-*/status; do
     [[ -r "$status_file" ]] || continue
     [[ "$(<"$status_file")" == "connected" ]] || continue
-    card_dev="$(dirname "$status_file")/device"
+    card_dev="$(dirname "$status_file")/device/device"
     [[ -r "$card_dev/vendor" ]] || continue
     vendor=$(<"$card_dev/vendor")
     if [[ "${vendor,,}" == "0x10de" ]]; then
@@ -107,7 +104,6 @@ if has_pci_vendor 0x10de 0x03; then
   HAS_NVIDIA_GPU=true
   log_info "Detected NVIDIA GPU"
 
-  # Ensure kernel headers exist for DKMS builds
   if pkg_installed linux && ! pkg_installed linux-headers; then
     PACMAN_HW_PKGS+=(linux-headers)
   fi
@@ -147,7 +143,7 @@ if [[ -r /sys/class/dmi/id/sys_vendor ]] && grep -qi 'system76' /sys/class/dmi/i
   if pkg_installed linux && ! pkg_installed linux-headers; then
     PACMAN_HW_PKGS+=(linux-headers)
   fi
-  AUR_HW_PKGS+=(system76-driver system76-acpi-dkms system76-dkms-git firmware-manager-git)
+  AUR_HW_OPTIONAL+=(system76-driver system76-acpi-dkms system76-dkms-git firmware-manager-git)
 fi
 
 # --- SteelSeries Peripheral Auto-Detect (rivalcfg) ---------------------------
@@ -155,12 +151,11 @@ HAS_STEELSERIES=false
 if has_usb_vendor 1038; then
   HAS_STEELSERIES=true
   log_info "Detected SteelSeries USB device (1038) -> scheduling rivalcfg"
-  AUR_HW_PKGS+=(rivalcfg)
+  AUR_HW_OPTIONAL+=(rivalcfg)
 fi
 
 # --- Install Detected Hardware Packages --------------------------------------
 if (( ${#PACMAN_HW_PKGS[@]} > 0 )); then
-  # Deduplicate
   mapfile -t PACMAN_HW_PKGS < <(printf '%s\n' "${PACMAN_HW_PKGS[@]}" | sort -u)
   log_info "Installing hardware packages (pacman): ${PACMAN_HW_PKGS[*]}"
   pacman_install "${PACMAN_HW_PKGS[@]}"
@@ -170,6 +165,11 @@ if (( ${#AUR_HW_PKGS[@]} > 0 )); then
   mapfile -t AUR_HW_PKGS < <(printf '%s\n' "${AUR_HW_PKGS[@]}" | sort -u)
   log_info "Installing hardware packages (AUR): ${AUR_HW_PKGS[*]}"
   paru_install "${AUR_HW_PKGS[@]}"
+fi
+
+if (( ${#AUR_HW_OPTIONAL[@]} > 0 )); then
+  log_info "Installing vendor tools (AUR): ${AUR_HW_OPTIONAL[*]}"
+  paru_install_optional "${AUR_HW_OPTIONAL[@]}"
 fi
 
 if [[ "$REBUILD_INITRAMFS" == "true" ]]; then
@@ -187,35 +187,39 @@ if [[ "$HAS_STEELSERIES" == "true" ]] && command -v rivalcfg &>/dev/null; then
   sudo rivalcfg --update-udev || true
 fi
 
-if [[ "$HAS_INTEL_GPU" == "true" ]] && has_battery && pkg_installed thermald; then
+if has_battery && pkg_installed thermald; then
   sudo systemctl enable thermald.service || true
 fi
 
 # --- Generate Host-Specific Hyprland Hardware Config -------------------------
+hypr_env() {
+  printf 'hl.env("%s", "%s")\n' "$1" "$2"
+}
+
 log_info "Writing ${HYPR_HW_CONF}..."
 {
-  printf '# Auto-generated by modules/20-hardware.sh — do not commit machine-specific edits.\n'
-  printf '# Detected: intel=%s nvidia=%s amd=%s nvidia_open=%s nvidia_display=%s\n\n' \
+  printf -- '-- Auto-generated by modules/20-hardware.sh — do not commit machine-specific edits.\n'
+  printf -- '-- Detected: intel=%s nvidia=%s amd=%s nvidia_open=%s nvidia_display=%s\n\n' \
     "$HAS_INTEL_GPU" "$HAS_NVIDIA_GPU" "$HAS_AMD_GPU" "$NVIDIA_USES_OPEN" "$NVIDIA_IS_DISPLAY"
 
   if [[ "$HAS_NVIDIA_GPU" == "true" ]]; then
     # Avoid GTK4 Vulkan renderer glitches on NVIDIA
-    printf 'env = GSK_RENDERER,gl\n'
+    hypr_env GSK_RENDERER gl
     if [[ "$NVIDIA_USES_OPEN" == "true" ]]; then
-      printf 'env = NVD_BACKEND,direct\n'
+      hypr_env NVD_BACKEND direct
     else
-      printf 'env = NVD_BACKEND,egl\n'
+      hypr_env NVD_BACKEND egl
     fi
     # Only force NVIDIA VA-API/GLX globally when NVIDIA owns the display.
     # On hybrid Intel+NVIDIA laptops this avoids black video in Chromium browsers.
     if [[ "$NVIDIA_IS_DISPLAY" == "true" ]]; then
-      printf 'env = LIBVA_DRIVER_NAME,nvidia\n'
-      printf 'env = __GLX_VENDOR_LIBRARY_NAME,nvidia\n'
+      hypr_env LIBVA_DRIVER_NAME nvidia
+      hypr_env __GLX_VENDOR_LIBRARY_NAME nvidia
     fi
   elif [[ "$HAS_INTEL_GPU" == "true" ]]; then
-    printf 'env = LIBVA_DRIVER_NAME,iHD\n'
+    hypr_env LIBVA_DRIVER_NAME iHD
   elif [[ "$HAS_AMD_GPU" == "true" ]]; then
-    printf 'env = LIBVA_DRIVER_NAME,radeonsi\n'
+    hypr_env LIBVA_DRIVER_NAME radeonsi
   fi
 } > "$HYPR_HW_CONF"
 

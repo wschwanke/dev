@@ -1,11 +1,9 @@
--- File search and live grep. Every other picker is Snacks (lua/plugins/snacks.lua).
 return {
   "dmtrKovalenko/fff",
   build = function()
-    -- downloads a prebuilt binary, or falls back to a cargo build
     require("fff.download").download_or_build_binary()
   end,
-  lazy = false, -- the plugin lazy-initialises itself
+  lazy = false,
   opts = {},
   keys = {
     {

@@ -5,8 +5,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow Wallpaper Picker (Board 09, SUPER+W).
-// Includes the dynamic themed Forest Ridges wallpaper plus any images in ~/Pictures/Wallpapers.
 HollowDrawer {
     id: root
 

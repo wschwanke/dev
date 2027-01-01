@@ -3,8 +3,6 @@ import Quickshell
 import Quickshell.Io
 import "drawers"
 
-// Everforest Hollow Quickshell entrypoint.
-// Live-themed via ~/.config/theme/current.json (Theme.qml).
 ShellRoot {
     id: root
 
@@ -57,6 +55,7 @@ ShellRoot {
         function toggleCapture(): void { ShellState.toggleDrawer("capture"); }
         function toggleSession(): void { ShellState.toggleDrawer("session"); }
         function openSettings(tab: string): void { ShellState.openSettings(tab || "appearance"); }
+        function recordingChanged(active: bool): void { ShellState.setRecording(active); }
         function closeAll(): void { ShellState.closeAll(); }
         function volumeUp(): void { ShellState.setVolume(ShellState.volume + 0.05); }
         function volumeDown(): void { ShellState.setVolume(ShellState.volume - 0.05); }

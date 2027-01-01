@@ -1,5 +1,3 @@
--- docgen: LLM-generated doc comments (JSDoc / @doc / Odin / LuaCATS) via OpenRouter. Replaces neogen.
--- Implementation lives in lua/utils/docgen/ (TeamoXtremo.util.docgen).
 return {
   {
     -- A real, unique dir: lazy.nvim dedupes plugins by directory, and `dir = "."` would also

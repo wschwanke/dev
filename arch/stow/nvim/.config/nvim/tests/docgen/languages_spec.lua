@@ -1,5 +1,3 @@
--- Tests for the per-language specs: anchors, insert rows, existing-doc detection,
--- and response extraction. Each test parses real code with the real treesitter parser.
 local languages = require("utils.docgen.languages")
 
 local function buf_from(code, ft)
@@ -13,7 +11,6 @@ local function parse(buf, lang)
   return vim.treesitter.get_parser(buf, lang):parse()[1]:root()
 end
 
--- Depth-first search for the first node of the given type.
 local function find(node, t)
   if node:type() == t then
     return node
@@ -28,7 +25,6 @@ local function find(node, t)
   end
 end
 
--- All nodes in the tree for which pred is true.
 local function collect(node, pred, out)
   out = out or {}
   if pred(node) then
@@ -108,7 +104,7 @@ describe("docgen javascript spec", function()
     }, "\n"), "javascript")
     local node = find(parse(buf, "javascript"), "method_definition")
     assert.truthy(spec.is_function(node, buf))
-    assert.equals(1, spec.insert_row(node, buf)) -- row of the decorator
+    assert.equals(1, spec.insert_row(node, buf))
   end)
 
   it("treats /** comments as existing docs but not // comments", function()
@@ -179,7 +175,6 @@ describe("docgen elixir spec", function()
     local on = spec.extract(lines, { elixir = { spec = true } }, { source = "" })
     assert.same(lines, on)
 
-    -- @spec already present in the source: not appended a second time
     local have = spec.extract(lines, { elixir = { spec = true } }, { source = "@spec foo(integer) :: integer" })
     assert.same(off, have)
   end)
@@ -202,7 +197,7 @@ describe("docgen odin spec", function()
     local proc = find(parse(buf, "odin"), "procedure_declaration")
     assert.truthy(spec.is_function(proc, buf))
     assert.equals(proc:id(), spec.anchor(proc, buf):id())
-    assert.equals(2, spec.insert_row(proc, buf)) -- the @(private) row
+    assert.equals(2, spec.insert_row(proc, buf))
     assert.equals("add", spec.fn_name(proc, buf))
   end)
 
@@ -213,8 +208,6 @@ describe("docgen odin spec", function()
 
     local buf2 = buf_from("f :: proc() {\n\tx := 1\n\tg : int = 2\n}\n", "odin")
     local root = parse(buf2, "odin")
-    -- `x := 1` is an assignment_statement, `g : int = 2` a var_declaration; neither
-    -- counts as a documentable declaration when it sits inside a proc body.
     local locals = collect(root, function(n)
       return n:type() == "assignment_statement" or n:type() == "var_declaration"
     end)

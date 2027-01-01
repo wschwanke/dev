@@ -2,12 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "components"
 
-// Top-right floating notification toast stack.
 PanelWindow {
     id: root
 
-    visible: ShellState.activeToasts.length > 0 && ShellState.activeDrawer !== "notifications"
+    screen: ShellState.activeScreen
+    visible: ShellState.activeToasts.count > 0 && ShellState.activeDrawer !== "notifications"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-toasts"
     exclusionMode: ExclusionMode.Ignore
@@ -19,7 +20,7 @@ PanelWindow {
 
     margins {
         top: Theme.barHeight + 12
-        right: Theme.frameWidth + 12
+        right: (Theme.hollowFrame ? Theme.frameWidth : 0) + 12
     }
 
     implicitWidth: Theme.panelWidth
@@ -36,7 +37,8 @@ PanelWindow {
             model: ShellState.activeToasts
             delegate: Rectangle {
                 id: toastCard
-                required property var modelData
+                required property int notifId
+                readonly property var notif: ShellState.toastObjects[notifId] ?? null
                 Layout.fillWidth: true
                 implicitHeight: innerCol.implicitHeight + 24
                 radius: Theme.radiusMd
@@ -45,13 +47,32 @@ PanelWindow {
                 border.color: Theme.border
                 clip: true
 
-                // Board 13 slide-in from right
                 transform: Translate {
                     id: toastSlide
                     x: 28
                     Component.onCompleted: x = 0
                     Behavior on x {
                         NumberAnimation { duration: Theme.animMedium; easing.type: Easing.OutCubic }
+                    }
+                }
+
+                Timer {
+                    interval: ShellState.toastTimeoutMs
+                    running: true
+                    onTriggered: ShellState.expireToast(toastCard.notifId)
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        const action = Array.from(toastCard.notif?.actions ?? []).find(a => a.identifier === "default");
+                        if (action) {
+                            action.invoke();
+                            ShellState.expireToast(toastCard.notifId);
+                        } else {
+                            ShellState.dismissNotification(toastCard.notifId);
+                        }
                     }
                 }
 
@@ -66,24 +87,36 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: modelData.appName
+                            text: toastCard.notif?.appName || "System"
                             font.family: Theme.fontSans
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
                             color: Theme.accent
                             Layout.fillWidth: true
                         }
-                        Text {
-                            text: "󰅖"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
-                            color: Theme.fgMuted
+                        Item {
+                            implicitWidth: 20
+                            implicitHeight: 20
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12
+                                color: closeToastMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                            }
+                            MouseArea {
+                                id: closeToastMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ShellState.dismissNotification(toastCard.notifId)
+                            }
                         }
                     }
 
                     Text {
-                        visible: modelData.summary.length > 0
-                        text: modelData.summary
+                        visible: text.length > 0
+                        text: toastCard.notif?.summary ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -93,14 +126,19 @@ PanelWindow {
                     }
 
                     Text {
-                        visible: modelData.body.length > 0
-                        text: modelData.body
+                        visible: text.length > 0
+                        text: toastCard.notif?.body ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 12
                         color: Theme.fgMuted
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+
+                    NotificationActions {
+                        notification: toastCard.notif
                         Layout.fillWidth: true
                     }
                 }
@@ -120,12 +158,6 @@ PanelWindow {
                         duration: ShellState.toastTimeoutMs
                         running: true
                     }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: ShellState.dismissNotification(modelData.id)
                 }
             }
         }

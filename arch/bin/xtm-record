@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+UNIT="xtm-record.service"
+
+if [[ "${1:-}" == "--finished" ]]; then
+  qs ipc call shell recordingChanged false &>/dev/null || true
+  if [[ -s "$2" ]]; then
+    notify-send "Recording saved" "$2"
+  else
+    rm -f "$2"
+    notify-send --urgency=critical "Recording failed" "See: journalctl --user -u ${UNIT}"
+  fi
+  exit 0
+fi
+
+case "${1:-}" in
+  region)
+    geometry="$(slurp -f '%wx%h+%x+%y')" || exit 0
+    target=(-w region -region "$geometry")
+    ;;
+  screen)
+    monitor="$(hyprctl monitors -j | jq -r '.[] | select(.focused).name' | head -n1)"
+    if [[ -z "$monitor" || "$monitor" == "null" ]]; then
+      notify-send --urgency=critical "Recording failed" "No focused monitor found"
+      exit 1
+    fi
+    target=(-w "$monitor")
+    ;;
+  stop)
+    exec systemctl --user stop "$UNIT"
+    ;;
+  *)
+    echo "Usage: xtm-record region|screen [--audio] | stop" >&2
+    exit 1
+    ;;
+esac
+
+audio=()
+[[ "${2:-}" == "--audio" ]] && audio=(-a default_output)
+
+escape_systemd() {
+  local s="${1//\\/\\\\}"
+  printf '"%s"' "${s//\"/\\\"}"
+}
+
+mkdir -p "${HOME}/Videos/Recordings"
+file="${HOME}/Videos/Recordings/$(date +%Y-%m-%d-%H%M%S).mp4"
+self="$(readlink -f "$0")"
+
+qs ipc call shell recordingChanged true &>/dev/null || true
+
+# SIGINT makes the recorder finish writing the file.
+if ! systemd-run --user --quiet --collect --unit="$UNIT" \
+  --property=KillSignal=SIGINT --property=KillMode=mixed \
+  --property="ExecStopPost=$(escape_systemd "$self") --finished $(escape_systemd "$file")" \
+  gpu-screen-recorder "${target[@]}" -f 60 -fallback-cpu-encoding yes "${audio[@]}" -o "$file"; then
+  qs ipc call shell recordingChanged false &>/dev/null || true
+  exit 1
+fi

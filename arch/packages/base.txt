@@ -31,6 +31,7 @@ alsa-utils
 # System & Power
 zram-generator
 power-profiles-daemon
+fwupd
 udisks2
 udiskie
 gvfs-mtp

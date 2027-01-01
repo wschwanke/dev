@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -8,16 +7,12 @@ import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "components"
 
-// 32px Hollow top bar matching the Everforest Hollow design:
-// Left: Workspaces 1..10 (20px accent circle on focused, bold occupied, muted empty)
-// Center: Date & bold clock (+ subtle media indicator) -> Calendar/Media drawer
-// Right: Collapsible SystemTray chevron + status icons (Network, Volume, Battery, Bell, Settings, Power)
 PanelWindow {
     id: bar
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hollow-topbar"
-    exclusionMode: ExclusionMode.Normal
+    exclusionMode: ExclusionMode.Auto
 
     anchors {
         top: true
@@ -103,9 +98,9 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Hyprland.dispatch("workspace " + wsId)
+                        onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsId + " })")
                         onWheel: (w) => {
-                            Hyprland.dispatch(w.angleDelta.y > 0 ? "workspace e-1" : "workspace e+1");
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + (w.angleDelta.y > 0 ? "e-1" : "e+1") + "\" })");
                         }
                     }
                 }
@@ -116,6 +111,29 @@ PanelWindow {
         Row {
             anchors.centerIn: parent
             spacing: 6
+
+            // Screen recording badge (click to stop)
+            BarButton {
+                visible: ShellState.recording
+                onClicked: ShellState.stopRecording()
+
+                Row {
+                    spacing: 5
+                    Text {
+                        text: "󰑊"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: Theme.red
+                    }
+                    Text {
+                        text: ShellState.recordingDisplay
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: Theme.red
+                    }
+                }
+            }
 
             // Active Focus Timer badge (Board 09: shows in bar while running)
             BarButton {

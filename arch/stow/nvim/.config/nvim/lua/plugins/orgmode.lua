@@ -37,7 +37,6 @@ return {
             org_move_subtree_down = { "<leader>oJ", desc = "Org: Move Subtree Down" },
             org_toggle_checkbox = { "<C-Space>", desc = "Org: Toggle Checkbox" },
             org_meta_return = { "<leader><CR>", "<C-CR>", desc = "Org: Meta Return (New Heading/Item)" },
-            -- org_return = { "<CR>", desc = "Org: Smart Return" },
             org_return = false,
             org_cycle = { "<TAB>", desc = "Org: Cycle Fold" },
             org_global_cycle = { "<S-TAB>", desc = "Org: Cycle Fold (Global)" },
@@ -73,8 +72,8 @@ return {
             -- NOTE: <leader>oe is taken by the directory mapping below, so this is <leader>oE
             org_export = { "<leader>oE", desc = "Org: [E]xport" },
             -- everything else: explicitly disabled
-            org_refile = false, -- replaced by telescope-orgmode <leader>or
-            org_insert_link = false, -- replaced by telescope-orgmode <leader>ol
+            org_refile = false,
+            org_insert_link = false,
             org_edit_special = false,
             org_add_note = false,
             org_insert_heading_respect_content = false,
@@ -113,7 +112,7 @@ return {
   },
   {
     "nvim-orgmode/org-bullets.nvim",
-    lazy = true, -- loaded as an orgmode dependency
+    lazy = true,
     config = function()
       require("org-bullets").setup()
     end,

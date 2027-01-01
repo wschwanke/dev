@@ -1,0 +1,12 @@
+[Unit]
+Description=Desktop shell and background helpers
+PartOf=graphical-session.target
+After=graphical-session.target
+Wants=quickshell.service
+Wants=hypridle.service
+Wants=hyprpaper.service
+Wants=wl-clip-persist.service
+Wants=cliphist@text.service
+Wants=cliphist@image.service
+Wants=udiskie.service
+Wants=xtm-power-profile.service

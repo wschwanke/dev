@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Hollow 4px rounded track slider with accent fill and circular thumb.
 RowLayout {
     id: root
 

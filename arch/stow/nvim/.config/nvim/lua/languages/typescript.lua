@@ -3,7 +3,6 @@ return {
     'neovim/nvim-lspconfig',
     opts = {
       servers = {
-        -- Only starts in projects that have an ESLint config file.
         eslint = {},
         vtsls = {
           filetypes = {

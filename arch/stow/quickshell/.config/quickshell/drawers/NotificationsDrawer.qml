@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
-// Hollow Notification Center drawer.
 HollowDrawer {
     id: root
 
@@ -97,7 +96,7 @@ HollowDrawer {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: modelData.appName
+                            text: modelData.ref?.appName || "System"
                             font.family: Theme.fontSans
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -124,8 +123,8 @@ HollowDrawer {
                     }
 
                     Text {
-                        visible: modelData.summary.length > 0
-                        text: modelData.summary
+                        visible: text.length > 0
+                        text: modelData.ref?.summary ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -135,14 +134,19 @@ HollowDrawer {
                     }
 
                     Text {
-                        visible: modelData.body.length > 0
-                        text: modelData.body
+                        visible: text.length > 0
+                        text: modelData.ref?.body ?? ""
                         font.family: Theme.fontSans
                         font.pixelSize: 12
                         color: Theme.fgMuted
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+
+                    NotificationActions {
+                        notification: modelData.ref
                         Layout.fillWidth: true
                     }
                 }

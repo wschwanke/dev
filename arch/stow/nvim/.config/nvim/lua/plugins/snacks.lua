@@ -4,8 +4,6 @@ return {
   lazy = false,
   priority = 1000,
   init = function()
-    -- `nvim <dir>`: cd into it and drop the directory buffer so the dashboard
-    -- shows instead of the directory listing
     if vim.fn.argc(-1) == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1 then
       vim.cmd.cd(vim.fn.argv(0))
       vim.cmd("argdelete * | silent 0file | bwipeout #")

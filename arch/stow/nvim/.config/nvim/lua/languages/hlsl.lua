@@ -13,7 +13,6 @@ return {
           cmd = { "shader-language-server", "--stdio", "--hlsl" },
           filetypes = { "hlsl" },
           root_markers = { ".git" },
-          -- Pulled by the server via workspace/configuration.
           settings = {
             ["shader-validator"] = vim.empty_dict(),
           },

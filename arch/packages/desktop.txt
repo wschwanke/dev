@@ -1,7 +1,6 @@
 # Hyprland, Quickshell, Wayland glue, terminal, file browser, fonts (Arch official repos)
 hyprland
 uwsm
-hyprpolkitagent
 hyprlock
 hypridle
 hyprsunset
@@ -27,6 +26,8 @@ wl-clip-persist
 cliphist
 grim
 slurp
+gpu-screen-recorder
+libnotify
 wtype
 brightnessctl
 
@@ -43,6 +44,7 @@ fontconfig
 ttf-sourcecodepro-nerd
 ttf-jetbrains-mono-nerd
 ttf-cascadia-mono-nerd
+ttf-nerd-fonts-symbols-mono
 noto-fonts
 noto-fonts-emoji
 noto-fonts-cjk

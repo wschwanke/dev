@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Create isolated Helium Chromium PWA desktop entries.
-# Usage: xtm-webapp-install <id> <name> <url> [icon_url]
-
 if (( $# < 3 )); then
   echo "Usage: xtm-webapp-install <id> <name> <url> [icon_url]" >&2
   exit 1

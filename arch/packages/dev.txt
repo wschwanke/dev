@@ -1,13 +1,14 @@
 # Editors, compilers, runtimes, containers, cloud/git CLIs (Arch official repos)
 neovim
+emacs
 tree-sitter-cli
 lua51
 luarocks
 lazygit
-tmux
 
 # Runtimes & Toolchains
 mise
+libatomic
 rustup
 clang
 llvm
@@ -26,7 +27,8 @@ azure-cli
 github-cli
 glab
 
-# Script linting/formatting & QML LSP
+# Code search, script linting/formatting & QML LSP
+ast-grep
 shellcheck
 shfmt
 qt6-languageserver

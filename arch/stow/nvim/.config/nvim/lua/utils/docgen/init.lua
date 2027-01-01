@@ -1,8 +1,3 @@
--- docgen: generate a documentation comment for the function under the cursor with an LLM
--- (OpenRouter) and insert it in the language's native doc syntax. Replaces neogen.
---
---   require("utils.docgen").generate()      -- or TeamoXtremo.util.docgen.generate()
---   :DocGen [count]   :DocModel[!]   :DocGenCancel
 local format = require("utils.docgen.format")
 local languages = require("utils.docgen.languages")
 local openrouter = require("utils.docgen.openrouter")
@@ -117,7 +112,6 @@ end
 ---@param lines string[]
 local function replace_placeholder(req, row, lines)
   vim.api.nvim_buf_call(req.buf, function()
-    -- Fold into the placeholder's undo step only if nothing else changed in between.
     if vim.api.nvim_buf_get_changedtick(req.buf) == req.changedtick then
       pcall(vim.cmd, "silent! undojoin")
     end
@@ -165,7 +159,7 @@ end
 ---@param opts? { restore?: boolean }
 function M.cancel(bufnr, opts)
   local restore = not (opts and opts.restore == false)
-  for _, req in pairs(vim.tbl_values(requests)) do -- snapshot: cancel_request mutates `requests`
+  for _, req in pairs(vim.tbl_values(requests)) do
     if not bufnr or req.buf == bufnr then
       cancel_request(req, restore)
     end
@@ -265,7 +259,6 @@ function M.generate(opts)
     return M.notify(terr or "no documentable declaration under cursor", vim.log.levels.WARN)
   end
 
-  -- Re-triggering on a function that is already in flight acts as a retry.
   local running = request_at(buf, target.insert_row)
   if running then
     cancel_request(running, true)

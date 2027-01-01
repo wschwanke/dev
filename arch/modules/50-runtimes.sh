@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Configure rustup, mise runtimes (node, python, dotnet), and rootless podman.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
 
@@ -15,13 +13,11 @@ else
   log_warn "rustup not found; skipping Rust setup."
 fi
 
-# --- Mise (Node, Python, .NET, etc.) -----------------------------------------
+# --- Mise (Node, pnpm, Python, .NET, etc.) -----------------------------------
 if command -v mise &>/dev/null; then
-  log_info "Ensuring mise config is ready and installing global runtimes..."
-  mkdir -p "${HOME}/.config/mise"
-  # Copy default config only if none exists yet (stow will manage it in 95-stow)
+  log_info "Installing global mise runtimes..."
   if [[ ! -e "${HOME}/.config/mise/config.toml" ]]; then
-    cp "${ARCH_ROOT}/stow/mise/.config/mise/config.toml" "${HOME}/.config/mise/config.toml"
+    export MISE_GLOBAL_CONFIG_FILE="${ARCH_ROOT}/stow/mise/.config/mise/config.toml"
   fi
   mise trust --all || true
   mise install -y

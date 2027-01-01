@@ -1,8 +1,6 @@
 import QtQuick
 import ".."
 
-// Concave inverted fillet corner for the Hollow frame and sliding drawers.
-// corner: "tl", "tr", "bl", "br" (position of the solid outer corner)
 Canvas {
     id: root
 

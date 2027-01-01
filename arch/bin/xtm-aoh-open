@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Open Art of Hospitality local or staging URLs in Helium.
 if [[ "${1:-}" == "--staging" ]]; then
   URLS=(
     "https://staging.storkclub.bylandmark.io/"

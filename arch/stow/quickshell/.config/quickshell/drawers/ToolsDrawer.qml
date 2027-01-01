@@ -5,9 +5,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow Tools drawer (Board 09):
-// Focus Timer (5/15/25 min presets; live badge in TopBar while running)
-// + persistent To-Do checklist stored in ~/.local/state/hollow-todos.json.
 HollowDrawer {
     id: root
 

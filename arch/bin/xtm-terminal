@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if command -v herdr-app &>/dev/null; then
+  exec uwsm app -- herdr-app
+fi
+exec uwsm app -- ghostty

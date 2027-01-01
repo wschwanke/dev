@@ -1,62 +1,76 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow 3-column Keyboard Shortcut Cheat Sheet (Board 09, SUPER+Shift+/).
 HollowDrawer {
     id: root
 
     open: ShellState.activeDrawer === "shortcuts"
     alignment: "center"
-    drawerWidth: 760
+    drawerWidth: 1000
     drawerHeight: 410
     marginTop: 52
 
-    readonly property var columns: [
-        {
-            title: "Windows & Apps",
-            items: [
-                { keys: "Super + Return", label: "Terminal (Ghostty)" },
-                { keys: "Super + B",      label: "Browser (Helium)" },
-                { keys: "Super + Shift+B",label: "Browser (Zen)" },
-                { keys: "Super + F",      label: "Files (Yazi)" },
-                { keys: "Super + N",      label: "Neovim" },
-                { keys: "Super + T",      label: "System monitor (btop)" },
-                { keys: "Super + /",      label: "1Password" },
-                { keys: "Super + Q",      label: "Close window" },
-                { keys: "Super + V",      label: "Toggle floating" },
-                { keys: "Super + F11",    label: "Fullscreen" }
-            ]
-        },
-        {
-            title: "Workspaces & Focus",
-            items: [
-                { keys: "Super + h/j/k/l",  label: "Move focus" },
-                { keys: "Super + Shift+hjkl", label: "Move window" },
-                { keys: "Super + 1–0",      label: "Switch workspace" },
-                { keys: "Super + Shift+1–0",label: "Send to workspace" },
-                { keys: "Super + J",        label: "Toggle split" },
-                { keys: "Super + Drag",     label: "Move window" },
-                { keys: "Super + R-Drag",   label: "Resize window" }
-            ]
-        },
-        {
-            title: "Hollow Shell",
-            items: [
-                { keys: "Super + Space",    label: "App launcher" },
-                { keys: "Super + Tab",      label: "Workspace overview" },
-                { keys: "Super + Shift+V",  label: "Clipboard history" },
-                { keys: "Super + Shift+S",  label: "Capture toolbar" },
-                { keys: "Super + W",        label: "Wallpaper picker" },
-                { keys: "Super + ,",        label: "Settings" },
-                { keys: "Super + Shift+N",  label: "Notifications" },
-                { keys: "Super + Shift+/",  label: "Shortcut sheet" },
-                { keys: "Super + Esc",      label: "Session menu" },
-                { keys: "Super + L",        label: "Lock screen" }
-            ]
+    property var columns: []
+
+    onOpenChanged: if (open) bindsProc.running = true
+
+    readonly property var keyNames: ({
+        "return": "Return", "escape": "Esc", "space": "Space", "tab": "Tab", "print": "Print",
+        "slash": "/", "comma": ",", "mouse:272": "Drag", "mouse:273": "Right-drag"
+    })
+
+    function formatKeyBucket(bucket) {
+        const keyPart = bucket.keys.length > 4
+            ? bucket.keys[0] + "–" + bucket.keys[bucket.keys.length - 1]
+            : bucket.keys.join("/");
+        return bucket.mods.concat([keyPart]).join(" + ");
+    }
+
+    function parseBinds(binds) {
+        const modDefs = [[64, "Super"], [4, "Ctrl"], [8, "Alt"], [1, "Shift"]];
+        const groups = new Map();
+        for (const bind of binds) {
+            const desc = String(bind.description || "");
+            const split = desc.indexOf(": ");
+            if (split < 0) continue;
+            const rawKey = String(bind.key || "");
+            if (rawKey.length === 0) continue;
+            const title = desc.slice(0, split);
+            const label = desc.slice(split + 2);
+            if (!groups.has(title)) groups.set(title, new Map());
+            const rows = groups.get(title);
+            if (!rows.has(label)) rows.set(label, new Map());
+            const buckets = rows.get(label);
+            const mask = bind.modmask & (64 | 4 | 8 | 1);
+            if (!buckets.has(mask)) {
+                buckets.set(mask, {
+                    mods: modDefs.filter(m => mask & m[0]).map(m => m[1]),
+                    keys: []
+                });
+            }
+            const keyName = root.keyNames[rawKey.toLowerCase()] ?? rawKey.toUpperCase();
+            const keys = buckets.get(mask).keys;
+            if (!keys.includes(keyName)) keys.push(keyName);
         }
-    ]
+        return Array.from(groups, ([title, rows]) => ({
+            title: title,
+            items: Array.from(rows, ([label, buckets]) => ({
+                label: label,
+                keys: Array.from(buckets.values(), b => root.formatKeyBucket(b)).join(" / ")
+            }))
+        }));
+    }
+
+    Process {
+        id: bindsProc
+        command: ["hyprctl", "binds", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: root.columns = root.parseBinds(JSON.parse(text))
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent

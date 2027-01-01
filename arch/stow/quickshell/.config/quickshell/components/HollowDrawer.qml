@@ -3,20 +3,18 @@ import Quickshell
 import Quickshell.Wayland
 import ".."
 
-// Full-screen transparent overlay when open (for click-outside & Esc dismiss),
-// positioning a Hollow drawer seamlessly extruded from the 32px top bar with
-// concave 10px top fillets.
 PanelWindow {
     id: root
 
     property bool open: false
-    property string alignment: "right"   // "right" | "center"
+    property string alignment: "right"
     property int drawerWidth: Theme.panelWidth
     property int drawerHeight: 360
     property int marginTop: 0
 
     default property alias content: bodyContainer.data
 
+    screen: ShellState.currentPopupScreen
     visible: open
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hollow-drawer"
@@ -56,7 +54,6 @@ PanelWindow {
             return parent.width - width - (Theme.hollowFrame ? Theme.frameWidth : 0);
         }
 
-        // Board 13 smooth slide-down entrance from the Hollow top bar
         transform: Translate {
             id: slideTransform
             y: root.open ? 0 : -14
@@ -105,7 +102,6 @@ PanelWindow {
                 opacity: 0.65
             }
 
-            // Swallow clicks inside the drawer so backdrop doesn't dismiss
             MouseArea {
                 anchors.fill: parent
                 onClicked: (e) => { e.accepted = true; }

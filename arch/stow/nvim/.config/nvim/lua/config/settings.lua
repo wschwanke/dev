@@ -1,7 +1,5 @@
 local M = {}
 
--- Read active theme from ~/.config/theme/current.json (managed by `xtm-theme-apply`),
--- falling back to "everforest". Must match a plugin spec in lua/config/themes.lua.
 local function load_shared_theme()
   local path = vim.fn.expand("~/.config/theme/current.json")
   if vim.fn.filereadable(path) ~= 1 then

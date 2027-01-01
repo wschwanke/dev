@@ -2,6 +2,7 @@
   "name": "everforest-light",
   "displayName": "Everforest Light",
   "nvimTheme": "everforest",
+  "doomTheme": "everforest-light-medium",
   "mode": "light",
   "hollowFrame": true,
   "wallpaper": "",

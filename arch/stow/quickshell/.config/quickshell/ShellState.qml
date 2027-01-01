@@ -2,21 +2,30 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Notifications
 import Quickshell.Services.UPower
 import Quickshell.Bluetooth
+import Quickshell.Networking
 
-// Central reactive shell state: drawers, launcher, OSD, notifications,
-// Wi-Fi/network, brightness, night light, and audio helpers.
 Singleton {
     id: root
 
-    // Active top-bar drawer: "", "quick", "calendar", "notifications", "session", "settings", "system", "tools", "clipboard", "shortcuts", "wallpaper"
     property string activeDrawer: ""
     property string settingsTab: "appearance"
     property bool launcherOpen: false
+    readonly property var activeScreen: {
+        const focused = Hyprland.focusedMonitor;
+        if (focused) {
+            const match = Quickshell.screens.find(s => s.name === focused.name);
+            if (match) return match;
+        }
+        return Quickshell.screens[0] ?? null;
+    }
+    property var popupScreen: null
+    readonly property var currentPopupScreen: (popupScreen && Quickshell.screens.indexOf(popupScreen) !== -1) ? popupScreen : activeScreen
     property bool trayExpanded: false
     property bool doNotDisturb: false
     property bool nightLightActive: false
@@ -28,18 +37,31 @@ Singleton {
     // Focus timer state (shown in TopBar while active)
     property bool timerRunning: false
     property int timerRemaining: 1500
-    readonly property string timerDisplay: {
-        const mins = Math.floor(timerRemaining / 60);
-        const secs = timerRemaining % 60;
-        return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
-    }
+    readonly property string timerDisplay: formatClock(timerRemaining)
+
+    // Screen recording (bin/xtm-record, which reports back through the shell IPC handler)
+    property bool recording: false
+    property int recordingSeconds: 0
+    readonly property string recordingDisplay: formatClock(recordingSeconds)
 
     // Network telemetry (refreshed via nmcli)
     property bool wifiEnabled: true
-    property string networkType: "none"   // "wifi", "ethernet", "none"
+    property string networkType: "none"
     property string networkName: "Disconnected"
     property int wifiSignal: 0
-    property var wifiNetworks: []
+
+    // Wi-Fi networks & connecting (native NetworkManager backend; scans while Settings > Network is open)
+    readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var wifiNetworks: {
+        if (!wifiDevice) return [];
+        return wifiDevice.networks.values
+            .filter(n => n.name.length > 0)
+            .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
+            .slice(0, 12);
+    }
+    property WifiNetwork wifiTarget: null
+    property bool wifiPasswordNeeded: false
+    property string wifiMessage: ""
 
     // Brightness telemetry (laptop backlights via brightnessctl)
     property bool hasBrightness: false
@@ -53,8 +75,13 @@ Singleton {
 
     // Notification server state
     property var notificationHistory: []
-    property var activeToasts: []
+    property var toastObjects: ({})
+    readonly property alias activeToasts: activeToastsModel
     readonly property int unreadCount: notificationHistory.length
+
+    ListModel {
+        id: activeToastsModel
+    }
 
     // PipeWire default sink & source (microphone) bindings
     readonly property var audioSink: Pipewire.defaultAudioSink
@@ -84,9 +111,17 @@ Singleton {
         }
     }
 
+    function formatClock(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+    }
+
     function toggleDrawer(name) {
         launcherOpen = false;
-        activeDrawer = (activeDrawer === name) ? "" : name;
+        const next = (activeDrawer === name) ? "" : name;
+        if (next !== "") popupScreen = activeScreen;
+        activeDrawer = next;
         if (activeDrawer === "quick" || activeDrawer === "settings") {
             refreshSystemState();
         }
@@ -94,10 +129,10 @@ Singleton {
 
     function openSettings(tab) {
         launcherOpen = false;
+        popupScreen = activeScreen;
         settingsTab = tab || "appearance";
         activeDrawer = "settings";
         refreshSystemState();
-        scanWifi();
     }
 
     function closeAll() {
@@ -107,6 +142,7 @@ Singleton {
 
     function toggleLauncher() {
         activeDrawer = "";
+        if (!launcherOpen) popupScreen = activeScreen;
         launcherOpen = !launcherOpen;
     }
 
@@ -157,7 +193,7 @@ Singleton {
         const clamped = Math.max(0.05, Math.min(1.0, val));
         brightness = clamped;
         const pct = Math.round(clamped * 100);
-        brightnessSetProc.command = ["brightnessctl", "set", pct + "%"];
+        brightnessSetProc.command = ["brightnessctl", "-c", "backlight", "set", pct + "%"];
         brightnessSetProc.running = true;
         showOsd("󰃠", "Brightness", clamped);
     }
@@ -168,13 +204,43 @@ Singleton {
         wifiToggleProc.running = true;
     }
 
-    function connectWifi(ssid) {
-        wifiConnectProc.command = ["nmcli", "device", "wifi", "connect", ssid];
-        wifiConnectProc.running = true;
+    function wifiIsOpen(network) {
+        return network.security === WifiSecurityType.Open || network.security === WifiSecurityType.Owe;
     }
 
-    function scanWifi() {
-        wifiScanProc.running = true;
+    function wifiUsesPassword(network) {
+        return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security);
+    }
+
+    function connectWifi(network) {
+        cancelWifi();
+        if (network.connected) return;
+        wifiTarget = network;
+        if (network.known || wifiIsOpen(network)) {
+            wifiMessage = "Connecting to " + network.name + "...";
+            network.connect();
+        } else if (wifiUsesPassword(network)) {
+            wifiPasswordNeeded = true;
+        } else {
+            wifiMessage = network.name + " uses enterprise or legacy security. Set it up with nmtui.";
+        }
+    }
+
+    function submitWifiPassword(password) {
+        if (!wifiTarget) return;
+        if (password.length < 8 && wifiTarget.security !== WifiSecurityType.Sae) {
+            wifiMessage = "Wi-Fi passwords have at least 8 characters.";
+            return;
+        }
+        wifiPasswordNeeded = false;
+        wifiMessage = "Connecting to " + wifiTarget.name + "...";
+        wifiTarget.connectWithPsk(password);
+    }
+
+    function cancelWifi() {
+        wifiTarget = null;
+        wifiPasswordNeeded = false;
+        wifiMessage = "";
     }
 
     function toggleBluetooth() {
@@ -195,8 +261,24 @@ Singleton {
     }
 
     function runDetached(cmd) {
-        detachedProc.command = ["sh", "-c", cmd];
-        detachedProc.running = true;
+        Quickshell.execDetached(["sh", "-c", cmd]);
+    }
+
+    function launch(command) {
+        Quickshell.execDetached(["uwsm", "app", "--"].concat(command));
+    }
+
+    function startRecording(target, withAudio) {
+        Quickshell.execDetached(["xtm-record", target].concat(withAudio ? ["--audio"] : []));
+    }
+
+    function stopRecording() {
+        Quickshell.execDetached(["xtm-record", "stop"]);
+    }
+
+    function setRecording(active) {
+        recordingSeconds = 0;
+        recording = active;
     }
 
     function copyToClipboard(text) {
@@ -220,14 +302,46 @@ Singleton {
         timerRemaining = 1500;
     }
 
+    function removeToastEntry(id) {
+        for (let i = activeToastsModel.count - 1; i >= 0; i--) {
+            if (activeToastsModel.get(i).notifId === id) {
+                activeToastsModel.remove(i);
+            }
+        }
+        const nextMap = Object.assign({}, toastObjects);
+        delete nextMap[id];
+        toastObjects = nextMap;
+    }
+
+    function expireToast(id) {
+        const notif = toastObjects[id];
+        removeToastEntry(id);
+        if (notif && notif.transient) {
+            notif.expire();
+        }
+    }
+
     function dismissNotification(id) {
-        notificationHistory = notificationHistory.filter(n => n.id !== id);
-        activeToasts = activeToasts.filter(n => n.id !== id);
+        const histItem = notificationHistory.find(n => n.id === id);
+        const notif = histItem ? histItem.ref : toastObjects[id];
+        if (notif) notif.dismiss();
+        else forgetNotification(id);
     }
 
     function clearNotifications() {
-        notificationHistory = [];
-        activeToasts = [];
+        const ids = notificationHistory.map(n => n.id);
+        for (let i = 0; i < activeToastsModel.count; i++) {
+            const tid = activeToastsModel.get(i).notifId;
+            if (!ids.includes(tid)) ids.push(tid);
+        }
+        for (const id of ids) {
+            dismissNotification(id);
+        }
+    }
+
+    function forgetNotification(id) {
+        notificationHistory = notificationHistory.filter(n => n.id !== id);
+        removeToastEntry(id);
     }
 
     function refreshSystemState() {
@@ -239,6 +353,7 @@ Singleton {
     Component.onCompleted: {
         refreshSystemState();
         refreshWeather();
+        recordingCheckProc.running = true;
     }
 
     Timer {
@@ -270,6 +385,13 @@ Singleton {
     }
 
     Timer {
+        interval: 1000
+        running: root.recording
+        repeat: true
+        onTriggered: root.recordingSeconds += 1
+    }
+
+    Timer {
         interval: 10000
         running: true
         repeat: true
@@ -284,29 +406,26 @@ Singleton {
         keepOnReload: false
 
         onNotification: (n) => {
-            const item = {
-                id: n.id,
-                appName: n.appName || "System",
-                summary: n.summary || "",
-                body: n.body || "",
-                time: Qt.formatTime(new Date(), "HH:mm"),
-                ref: n
-            };
-            root.notificationHistory = [item].concat(root.notificationHistory).slice(0, 30);
-            if (!root.doNotDisturb) {
-                root.activeToasts = [item].concat(root.activeToasts).slice(0, 4);
-                toastExpireTimer.restart();
-            }
-        }
-    }
+            if (n.transient && root.doNotDisturb) return;
+            n.tracked = true; // untracked notifications are closed as soon as this handler returns
 
-    Timer {
-        id: toastExpireTimer
-        interval: root.toastTimeoutMs
-        onTriggered: {
-            if (root.activeToasts.length > 0) {
-                root.activeToasts = root.activeToasts.slice(0, -1);
-                if (root.activeToasts.length > 0) restart();
+            const item = { id: n.id, time: Qt.formatTime(new Date(), "HH:mm"), ref: n };
+            n.closed.connect(() => root.forgetNotification(item.id));
+
+            if (!n.transient) {
+                const history = [item].concat(root.notificationHistory);
+                root.notificationHistory = history.slice(0, 30);
+                for (const old of history.slice(30)) old.ref.expire();
+            }
+            if (!root.doNotDisturb) {
+                const nextMap = Object.assign({}, root.toastObjects);
+                nextMap[item.id] = n;
+                root.toastObjects = nextMap;
+                activeToastsModel.insert(0, { notifId: item.id });
+                while (activeToastsModel.count > 4) {
+                    const droppedId = activeToastsModel.get(activeToastsModel.count - 1).notifId;
+                    root.expireToast(droppedId);
+                }
             }
         }
     }
@@ -334,47 +453,39 @@ Singleton {
     }
 
     Process {
-        id: wifiScanProc
-        command: ["sh", "-c", "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list 2>/dev/null | head -n 12"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const seen = {};
-                const list = [];
-                for (const raw of text.trim().split("\n")) {
-                    if (!raw) continue;
-                    const parts = raw.split(":");
-                    if (parts.length < 4) continue;
-                    const ssid = parts.slice(3).join(":").trim();
-                    if (!ssid || seen[ssid]) continue;
-                    seen[ssid] = true;
-                    list.push({
-                        inUse: parts[0] === "*",
-                        signal: parseInt(parts[1] || "0", 10),
-                        secured: (parts[2] || "").length > 0,
-                        ssid: ssid
-                    });
-                }
-                root.wifiNetworks = list;
+        id: wifiToggleProc
+        onExited: netStatusProc.running = true
+    }
+
+    Binding {
+        target: root.wifiDevice
+        when: root.wifiDevice !== null
+        property: "scannerEnabled"
+        value: root.activeDrawer === "settings" && root.settingsTab === "network"
+    }
+
+    Connections {
+        target: root.wifiTarget
+
+        function onConnectedChanged() {
+            if (!root.wifiTarget.connected) return;
+            root.cancelWifi();
+            netStatusProc.running = true;
+        }
+
+        function onConnectionFailed(reason) {
+            if (reason === ConnectionFailReason.NoSecrets && root.wifiUsesPassword(root.wifiTarget)) {
+                root.wifiMessage = "Wrong or missing password.";
+                root.wifiPasswordNeeded = true;
+            } else {
+                root.wifiMessage = "Could not connect to " + root.wifiTarget.name + " (" + ConnectionFailReason.toString(reason) + ").";
             }
         }
     }
 
     Process {
-        id: wifiToggleProc
-        onExited: netStatusProc.running = true
-    }
-
-    Process {
-        id: wifiConnectProc
-        onExited: {
-            netStatusProc.running = true;
-            wifiScanProc.running = true;
-        }
-    }
-
-    Process {
         id: brightnessReadProc
-        command: ["sh", "-c", "cur=$(brightnessctl g 2>/dev/null) && max=$(brightnessctl m 2>/dev/null) && echo \"$cur $max\" || echo ''"]
+        command: ["sh", "-c", "cur=$(brightnessctl -c backlight g 2>/dev/null) && max=$(brightnessctl -c backlight m 2>/dev/null) && echo \"$cur $max\" || echo ''"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.trim().split(/\s+/);
@@ -390,8 +501,19 @@ Singleton {
 
     Process { id: brightnessSetProc }
     Process { id: nightLightProc }
-    Process { id: detachedProc }
     Process { id: copyProc }
+
+    Process {
+        id: recordingCheckProc
+        command: ["sh", "-c", "systemctl --user is-active --quiet xtm-record.service && echo $(($(date +%s) - $(date -d \"$(systemctl --user show -P ActiveEnterTimestamp xtm-record.service)\" +%s)))"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim().length === 0) return;
+                root.setRecording(true);
+                root.recordingSeconds = parseInt(text, 10);
+            }
+        }
+    }
 
     Process {
         id: nightLightCheckProc

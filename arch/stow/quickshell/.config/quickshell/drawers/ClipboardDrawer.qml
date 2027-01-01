@@ -4,7 +4,6 @@ import Quickshell.Io
 import ".."
 import "../components"
 
-// Hollow Clipboard History drawer backed by `cliphist` (Board 10, SUPER+Shift+V).
 HollowDrawer {
     id: root
 

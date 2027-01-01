@@ -2,6 +2,7 @@
   "name": "catppuccin-mocha",
   "displayName": "Catppuccin Mocha",
   "nvimTheme": "catppuccin-mocha",
+  "doomTheme": "catppuccin",
   "mode": "dark",
   "hollowFrame": true,
   "wallpaper": "",

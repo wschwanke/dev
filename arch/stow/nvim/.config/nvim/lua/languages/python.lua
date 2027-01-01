@@ -6,17 +6,13 @@ return {
         basedpyright = {
           settings = {
             basedpyright = {
-              -- Ruff handles import organization.
               disableOrganizeImports = true,
               analysis = {
-                -- Default "recommended" is very strict on untyped code.
                 typeCheckingMode = "standard",
               },
             },
           },
         },
-        -- Provides lint diagnostics/code actions and installs the `ruff` Mason
-        -- package used by conform below.
         ruff = {},
       },
       setup = {

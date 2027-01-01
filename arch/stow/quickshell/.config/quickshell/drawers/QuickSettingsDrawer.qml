@@ -4,9 +4,6 @@ import Quickshell.Services.UPower
 import ".."
 import "../components"
 
-// Hollow Quick Settings drawer:
-// 2x2 toggle tiles (Wi-Fi, Bluetooth, Night Light, DND), Volume & Brightness sliders,
-// and Power Profile selector.
 HollowDrawer {
     id: root
 

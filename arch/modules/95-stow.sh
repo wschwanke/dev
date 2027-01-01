@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Link helper binaries, stow dotfiles safely, clone Neovim config if set,
-# and apply the default shared color theme.
-
 # shellcheck source=../lib/common.sh
 source "${ARCH_ROOT}/lib/common.sh"
-# shellcheck source=../config.env
-source "${ARCH_ROOT}/config.env"
+load_config
 
 BIN_DIR="${HOME}/.local/bin"
 STOW_DIR="${ARCH_ROOT}/stow"
@@ -23,24 +19,68 @@ for helper_path in "${ARCH_ROOT}/bin"/xtm-*; do
   ln -sfn "$helper_path" "${BIN_DIR}/$(basename "$helper_path")"
 done
 
-# --- Ensure ~/.config/theme presets exist ------------------------------------
-mkdir -p "${HOME}/.config/theme"
+# --- Ensure ~/.config/theme presets & qmlls shim exist -----------------------
+mkdir -p "${HOME}/.config/theme" "${HOME}/.local/state/qmlls-shim"
 ln -sfn "${ARCH_ROOT}/themes" "${HOME}/.config/theme/source"
+ln -sfn "${HOME}/.config/quickshell" "${HOME}/.local/state/qmlls-shim/qs"
 
-# --- Stow packages (backing up any non-symlink conflicts first) --------------
+# --- Link shared agent skills into ~/.agents/skills and ~/.claude/skills -----
+SKILLS_DIR="$(cd -- "${ARCH_ROOT}/.." && pwd)/skills"
+if [[ -d "$SKILLS_DIR" ]]; then
+  log_info "Linking agent skills into ~/.agents/skills and ~/.claude/skills..."
+  for skills_target in "${HOME}/.agents/skills" "${HOME}/.claude/skills"; do
+    if [[ -L "$skills_target" ]]; then
+      log_error "${skills_target} is a symlink; expected a real directory."
+      exit 1
+    fi
+    mkdir -p "$skills_target"
+  done
+  for skill_path in "${SKILLS_DIR}"/*; do
+    [[ -d "$skill_path" ]] || continue
+    skill_name="$(basename "$skill_path")"
+    ln -sfn "$skill_path" "${HOME}/.agents/skills/${skill_name}"
+    ln -sfn "$skill_path" "${HOME}/.claude/skills/${skill_name}"
+  done
+fi
+
+# --- Stow packages (backing up any conflicts first) --------------
+# True for links stow can manage itself: relative links that resolve into STOW_DIR.
+is_stow_link() {
+  [[ "$(readlink "$1")" != /* && "$(readlink -m "$1")" == "$(readlink -f "$STOW_DIR")"/* ]]
+}
+
 backup_conflicts() {
   local pkg_dir="$1"
-  local rel target backed_up=false
+  local rel path part target backed_up=false
+  local -a parts
 
   while IFS= read -r -d '' file; do
     rel="${file#"${pkg_dir}/"}"
-    target="${HOME}/${rel}"
-    if [[ -e "$target" && ! -L "$target" ]]; then
-      mkdir -p "${BACKUP_DIR}/$(dirname "$rel")"
-      mv "$target" "${BACKUP_DIR}/${rel}"
+    IFS='/' read -r -a parts <<< "$rel"
+    path=""
+
+    for part in "${parts[@]}"; do
+      path="${path:+${path}/}${part}"
+      target="${HOME}/${path}"
+
+      if [[ -L "$target" ]]; then
+        is_stow_link "$target" && break
+        if [[ "$path" == ".config" ]]; then
+          log_error "${target} is a symlink; stow needs a real directory there."
+          exit 1
+        fi
+      elif [[ ! -e "$target" ]]; then
+        break
+      elif [[ -d "$target" && "$path" != "$rel" ]]; then
+        continue
+      fi
+
+      mkdir -p "${BACKUP_DIR}/$(dirname "$path")"
+      mv "$target" "${BACKUP_DIR}/${path}"
       backed_up=true
-    fi
-  done < <(find "$pkg_dir" -type f -print0)
+      break
+    done
+  done < <(find "$pkg_dir" -type f ! -name .gitignore -print0) # stow ignores .gitignore
 
   if [[ "$backed_up" == "true" ]]; then
     log_warn "Backed up conflicting files for $(basename "$pkg_dir") to ${BACKUP_DIR}"
@@ -51,7 +91,6 @@ STOW_PACKAGES=()
 for dir in "${STOW_DIR}"/*; do
   [[ -d "$dir" ]] || continue
   pkg="$(basename "$dir")"
-  # Skip stow/nvim if NVIM_CONFIG_REPO is configured
   if [[ "$pkg" == "nvim" && -n "${NVIM_CONFIG_REPO:-}" ]]; then
     continue
   fi
@@ -63,6 +102,16 @@ for pkg in "${STOW_PACKAGES[@]}"; do
   backup_conflicts "${STOW_DIR}/${pkg}"
   stow --no-folding --restow --dir="$STOW_DIR" --target="$HOME" "$pkg"
 done
+
+# --- Link this machine's Hyprland overrides (hosts/<hostname>/hypr.lua) -------
+HOST_HYPR="$(host_dir)/hypr.lua"
+HOST_HYPR_LINK="${HOME}/.config/hypr/host.lua"
+if [[ -f "$HOST_HYPR" ]]; then
+  log_info "Linking ${HOST_HYPR}..."
+  ln -sfn "$HOST_HYPR" "$HOST_HYPR_LINK"
+elif [[ -L "$HOST_HYPR_LINK" ]]; then
+  rm "$HOST_HYPR_LINK"
+fi
 
 # --- Neovim external config repo (if configured) -----------------------------
 if [[ -n "${NVIM_CONFIG_REPO:-}" ]]; then
@@ -78,6 +127,11 @@ if [[ -n "${NVIM_CONFIG_REPO:-}" ]]; then
   fi
 fi
 
-# --- Apply default shared color theme ----------------------------------------
-log_info "Applying default theme: ${DEFAULT_THEME}..."
-"${ARCH_ROOT}/bin/xtm-theme-apply" "${DEFAULT_THEME}"
+# --- Apply shared color theme (keep the current one on re-runs) --------------
+if [[ -f "${HOME}/.config/theme/current.json" ]]; then
+  log_info "Re-rendering the current theme..."
+  "${ARCH_ROOT}/bin/xtm-theme-apply" --reload
+else
+  log_info "Applying default theme: ${DEFAULT_THEME}..."
+  "${ARCH_ROOT}/bin/xtm-theme-apply" "${DEFAULT_THEME}"
+fi

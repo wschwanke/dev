@@ -2,6 +2,7 @@
   "name": "gruvbox-material",
   "displayName": "Gruvbox Material",
   "nvimTheme": "gruvbox-material",
+  "doomTheme": "doom-gruvbox",
   "mode": "dark",
   "hollowFrame": true,
   "wallpaper": "",
